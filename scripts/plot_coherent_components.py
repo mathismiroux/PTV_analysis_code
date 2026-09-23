@@ -1,0 +1,202 @@
+"""Compare component coherent/total energy for Surge and Pitch at St=0.6."""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import sys
+
+import h5py
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from ptv_flow.forcing_response import group_sums, write_csv
+from scripts.plot_case_energy import compare_station, discover, load_maps
+
+
+COMPONENTS = (("u", "#0072B2", "o", r"$u$ (streamwise)"),
+              ("v", "#D55E00", "s", r"$v$ (vertical)"),
+              ("w", "#009E73", "^", r"$w$ (lateral)"))
+CASES = ("SurgeLF", "PitchLF")
+
+
+def component_energies(data, valid, times, metadata):
+    """Observed-count phase ANOVA, using the reference analysis's group sums."""
+    n = np.maximum(valid.sum(axis=0), 1)
+    mean = np.where(valid[None], data, 0.).sum(axis=1) / n[None]
+    centered = np.where(valid[None], data - mean[:, None], 0.)
+    phase = 2 * np.pi * metadata["frequency_hz"] * times + metadata["phase_offset"]
+    number = metadata["phase_bins"]
+    bins = np.minimum(np.floor(np.mod(phase, 2*np.pi) * number / (2*np.pi)).astype(int), number-1)
+    count, sums = group_sums(centered, valid, bins, number)
+    coherent = .5 * np.sum(sums*sums / np.maximum(count[None], 1), axis=1) / n[None]
+    total = .5 * np.sum(centered**2, axis=1) / n[None]
+    return coherent, total
+
+
+def calculate_components(source, loaded):
+    coords, maps, meta = loaded
+    shape = maps["support"].shape
+    coherent = np.full((3, *shape), np.nan)
+    with h5py.File(source) as f:
+        origins = (meta["rotor_z"], meta["rotor_y"], 0.)
+        for axis, expected, origin in zip("zyx", coords, origins):
+            np.testing.assert_allclose((f[axis][:].astype(float)-origin)/meta["rotor_diameter"],
+                                       expected, rtol=0, atol=1e-12)
+        times = f["t"][:].astype(float)
+        if len(times) != meta["snapshots"]:
+            raise ValueError(f"Snapshot count differs from reference: {source}")
+        selected = np.flatnonzero(maps["support"].ravel())
+        number = meta["phase_bins"]
+        counts = np.zeros((number, len(selected)))
+        sums = np.zeros((3, number, len(selected)))
+        squares = np.zeros((3, len(selected)))
+        offset = None
+        # Match the on-disk time chunks; avoid repeatedly seeking through the
+        # entire recording for each spatial plane. Only supported voxels remain
+        # in memory, and no full time series is retained.
+        block = f["u"].chunks[0] if f["u"].chunks else 100
+        block = min(block, 250)
+        for start in range(0, len(times), block):
+            stop = min(start + block, len(times))
+            data = np.stack([f[key][start:stop].reshape(stop-start, -1)[:, selected]
+                             for key in "uvw"]).astype(float)
+            valid = np.all(np.isfinite(data), axis=0)
+            for ic, key in enumerate("uvw"):
+                for attr in ("_FillValue", "missing_value"):
+                    if attr in f[key].attrs:
+                        for value in np.asarray(f[key].attrs[attr]).ravel():
+                            valid &= data[ic] != value
+            if meta["zero_invalid"]:
+                valid &= np.any(data != 0, axis=0)
+            if meta["exclude_filled"]:
+                valid &= f["filled_mask"][start:stop].reshape(stop-start, -1)[:, selected] == 0
+            if offset is None:
+                offset = np.where(valid[0][None], data[:, 0], 0.)
+            shifted = np.where(valid[None], data-offset[:, None], 0.)
+            phase = 2*np.pi*meta["frequency_hz"]*times[start:stop] + meta["phase_offset"]
+            bins = np.minimum(np.floor(np.mod(phase, 2*np.pi)*number/(2*np.pi)).astype(int), number-1)
+            count, phase_sum = group_sums(shifted, valid, bins, number)
+            counts += count
+            sums += phase_sum
+            squares += np.sum(shifted**2, axis=1)
+            if stop % 1000 == 0 or stop == len(times):
+                print(f"  {source.parent.name}: {stop}/{len(times)} snapshots", flush=True)
+        n = np.maximum(counts.sum(axis=0), 1)
+        mean = sums.sum(axis=1) / n[None]
+        phase_mean = sums / np.maximum(counts[None], 1)
+        energy = .5 * np.sum(counts[None]*(phase_mean-mean[:, None])**2, axis=1) / n[None]
+        total = .5 * (squares/n[None] - mean**2)
+        # Prevent silently mixing source records or estimator settings.
+        np.testing.assert_allclose(energy.sum(axis=0), maps["phase_locked_energy"].ravel()[selected],
+                                   rtol=1e-9, atol=1e-12)
+        np.testing.assert_allclose(total.sum(axis=0), maps["total_energy"].ravel()[selected],
+                                   rtol=1e-9, atol=1e-12)
+        for ic in range(3):
+            coherent[ic].ravel()[selected] = energy[ic]
+    return coherent
+
+
+def plot_profiles(rows, output):
+    plt.rcParams.update({"font.size": 11, "pdf.fonttype": 42, "svg.fonttype": "none"})
+    fig, ax = plt.subplots(figsize=(10, 5.8), layout="constrained")
+    for case in CASES:
+        for component, color, marker, _ in COMPONENTS:
+            for station in sorted({r["station_D"] for r in rows}):
+                segment = [r for r in rows if r["case"] == case and r["station_D"] == station]
+                ax.plot([r["x_D"] for r in segment], [r[f"{component}_coherent_percent_of_total"] for r in segment],
+                        color=color, marker=marker, markersize=4, linewidth=1.6,
+                        linestyle="-" if case == "SurgeLF" else "--",
+                        markerfacecolor=color if case == "SurgeLF" else "white")
+    handles = [Line2D([], [], color=color, marker=marker, label=label)
+               for _, color, marker, label in COMPONENTS]
+    handles += [Line2D([], [], color="0.3", linestyle=line, label=label)
+                for line, label in (("-", r"Surge, $St=0.6$"), ("--", r"Pitch, $St=0.6$"))]
+    fig.legend(handles=handles, loc="outside upper center", ncol=3, frameon=False)
+    ax.set(xlabel=r"Downstream $x/D$", ylabel=r"Component coherent energy / total energy [%]", ylim=(0, None))
+    ax.grid(axis="y", alpha=.2)
+    ax.spines[["top", "right"]].set_visible(False)
+    for suffix in ("png", "pdf", "svg"):
+        fig.savefig(output / f"coherent_components.{suffix}", dpi=300)
+    plt.close(fig)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", type=Path)
+    parser.add_argument("--output-folder", type=Path, required=True)
+    parser.add_argument("--pod-run", default="pod_energy_valid90")
+    parser.add_argument("--exclude-stations", type=float, nargs="*", default=[1.625])
+    parser.add_argument("--edge-slabs", type=int, default=1)
+    args = parser.parse_args(argv)
+    if args.edge_slabs < 0 or not np.isfinite(args.exclude_stations).all():
+        parser.error("Require nonnegative edge count and finite station exclusions")
+    if args.output_folder.exists():
+        parser.error("Choose a new output folder")
+    groups = discover(args.root, args.pod_run, CASES, args.exclude_stations)
+    loaded = {s: {c: load_maps(p) for c, p in g.items()} for s, g in groups.items()}
+    bounds = {axis: (max(v[2][axis + "_bounds_D"][0] for g in loaded.values() for v in g.values()),
+                     min(v[2][axis + "_bounds_D"][1] for g in loaded.values() for v in g.values())) for axis in "yz"}
+    if any(lo >= hi for lo, hi in bounds.values()):
+        raise ValueError("No common requested window")
+    for group in loaded.values():
+        for _, _, meta in group.values():
+            if not np.isclose(meta["frequency_hz"], 2.):
+                raise ValueError("Expected 2 Hz for LF cases (St=0.6)")
+    args.output_folder.mkdir(parents=True)
+    rows, audits = [], []
+    for station, group in sorted(loaded.items()):
+        baseline, audit = compare_station(station, group, bounds, args.edge_slabs)
+        components = {}
+        for case, volume in group.items():
+            source = groups[station][case].parents[2] / "interpolated_velocity.nc"
+            print(f"Computing coherent components: {case} {station:g}D", flush=True)
+            components[case] = calculate_components(source, volume)
+            with h5py.File(args.output_folder / f"{case}_{station:g}D_components.h5", "w") as f:
+                f.attrs["source"] = str(source.resolve())
+                f.attrs["reference_energy_maps"] = str(groups[station][case].resolve())
+                f.attrs["metadata_json"] = json.dumps(volume[2])
+                for axis, values in zip("zyx", volume[0]):
+                    f[axis + "_D"] = values
+                f.create_dataset("coherent_energy_uvw", data=components[case], compression="gzip")
+        keyed = {(r["case"], r["x_D"]): r for r in baseline}
+        for ic, component in enumerate("uvw"):
+            selected = {}
+            for case, (coords, maps, meta) in group.items():
+                adjusted = dict(maps, phase_locked_energy=components[case][ic],
+                                residual_energy=maps["total_energy"] - components[case][ic])
+                selected[case] = coords, adjusted, meta
+            reduced, _ = compare_station(station, selected, bounds, args.edge_slabs)
+            for row in reduced:
+                original = keyed[row["case"], row["x_D"]]
+                if row["supported_voxels"] != original["supported_voxels"]:
+                    raise ValueError("Component support differs from total energy support")
+                original[f"{component}_coherent_energy"] = row["phase_locked_energy"]
+                original[f"{component}_coherent_percent_of_total"] = 100 * row["phase_locked_fraction"]
+        for row in baseline:
+            np.testing.assert_allclose(sum(row[f"{c}_coherent_energy"] for c in "uvw"),
+                                       row["phase_locked_energy"], rtol=1e-9, atol=1e-12)
+        rows.extend(baseline)
+        audit["sources"] = {c: str(p.resolve()) for c, p in groups[station].items()}
+        audits.append(audit)
+    write_csv(args.output_folder / "coherent_components.csv", rows)
+    plot_profiles(rows, args.output_folder)
+    manifest = dict(cases=list(CASES), strouhal=.6, frequency_hz=2.,
+                    excluded_stations_D=args.exclude_stations, edge_slabs_per_end=args.edge_slabs,
+                    requested_bounds_D=bounds, volumes=audits,
+                    colors={c: color for c, color, _, _ in COMPONENTS},
+                    definition="100 * spatial mean(component phase-locked energy) / spatial mean(total u+v+w fluctuation energy)",
+                    method="Observed-count phase ANOVA from reference velocity records and settings; "
+                    "component sums verified against saved coherent and total maps. "
+                    "Shared Surge/Pitch support, clipped volume weighting and linear alignment without extrapolation. "
+                    "Solid filled markers: Surge; dashed open markers: Pitch. Station segments remain separate.")
+    (args.output_folder / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    print(f"Saved plot and component data: {args.output_folder.resolve()}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

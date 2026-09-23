@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import argparse
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import re
 import sys
@@ -35,6 +35,28 @@ class HarmonicPlane:
     values: np.ndarray
     accepted_cells: int | None
     min_valid_fraction_values: np.ndarray | None
+    min_r2: float | None = None
+
+
+def apply_r2_mask(plane: HarmonicPlane, component: str, min_r2: float) -> HarmonicPlane:
+    with PhaseAverageVolume(plane.path) as volume:
+        if f"{component}_harmonic_r2" not in volume._file:
+            raise SystemExit(
+                f"Missing {component}_harmonic_r2 in {plane.path}. "
+                "Run scripts/add_harmonic_r2_to_phase_average_files.py on your "
+                "phase-average root first."
+            )
+        r2 = np.asarray(volume.read_harmonic_plane(
+            axis=plane.plane_axis,
+            index=volume.nearest_index(plane.plane_axis, plane.plane_value),
+            component=component,
+            quantity="r2",
+        )["data"])
+    return replace(
+        plane,
+        values=np.where(np.isfinite(r2) & (r2 > min_r2), plane.values, np.nan),
+        min_r2=min_r2,
+    )
 
 
 def discover_phase_average_files(root_or_file: Path) -> list[Path]:
@@ -50,7 +72,13 @@ def discover_phase_average_files(root_or_file: Path) -> list[Path]:
                     paths.append(Path(row["output_file"]))
 
     paths.extend(root_or_file.rglob("phase_average.nc"))
+    paths.extend(root_or_file.rglob("phase_average_*Hz.nc"))
     return sorted({path.resolve() for path in paths if path.exists()})
+
+
+def filename_frequency(path: Path) -> float | None:
+    match = re.fullmatch(r"phase_average_(\d+(?:\.\d+)?)Hz\.nc", path.name)
+    return float(match.group(1)) if match else None
 
 
 def parse_case_distance(label: str) -> tuple[str, str, float | None]:
@@ -385,6 +413,7 @@ def plot_harmonic_plane(
     vmax: float | None,
     title: str | None,
     dpi: int,
+    rotor_diameter: float = 1200.0,
 ) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     cmap = plt.get_cmap(cmap_name).copy()
@@ -394,10 +423,10 @@ def plot_harmonic_plane(
     image = ax.imshow(
         np.ma.masked_invalid(plane.values),
         extent=(
-            float(np.nanmin(plane.horizontal)),
-            float(np.nanmax(plane.horizontal)),
-            float(np.nanmin(plane.vertical)),
-            float(np.nanmax(plane.vertical)),
+            float(np.nanmin(plane.horizontal)) / rotor_diameter,
+            float(np.nanmax(plane.horizontal)) / rotor_diameter,
+            float(np.nanmin(plane.vertical)) / rotor_diameter,
+            float(np.nanmax(plane.vertical)) / rotor_diameter,
         ),
         origin="lower",
         cmap=cmap,
@@ -407,8 +436,8 @@ def plot_harmonic_plane(
     )
     cbar = fig.colorbar(image, ax=ax)
     cbar.set_label(colorbar_label(component, harmonic_quantity))
-    ax.set_xlabel(f"{plane.horizontal_axis} [mm]")
-    ax.set_ylabel(f"{plane.vertical_axis} [mm]")
+    ax.set_xlabel(f"${plane.horizontal_axis}/D$")
+    ax.set_ylabel(f"${plane.vertical_axis}/D$")
     ax.set_aspect("equal", adjustable="box")
     ax.set_title(
         title
@@ -418,6 +447,8 @@ def plot_harmonic_plane(
             f"(nearest to {requested_plane_value:g})"
         )
     )
+    if plane.min_r2 is not None:
+        ax.set_title(f"{ax.get_title()} (R² > {plane.min_r2:g})")
     fig.savefig(output, dpi=dpi)
     plt.close(fig)
 
@@ -433,13 +464,20 @@ def plot_harmonic_composite(
     vmax: float | None,
     title: str | None,
     dpi: int,
+    rotor_diameter: float = 1200.0,
+    ax: plt.Axes | None = None,
+    add_colorbar: bool = True,
 ) -> list[dict[str, object]]:
     output.parent.mkdir(parents=True, exist_ok=True)
     cmap = plt.get_cmap(cmap_name).copy()
     cmap.set_bad((1, 1, 1, 0))
     ordered = ordered_planes(planes)
     first = ordered[0]
-    fig, ax = plt.subplots(figsize=(12, 6.5), constrained_layout=True)
+    owns_figure = ax is None
+    if ax is None:
+        fig, ax = plt.subplots(figsize=(12, 6.5), constrained_layout=True)
+    else:
+        fig = ax.figure
     ax.set_facecolor("#f0f0f0")
 
     covered_extents: list[tuple[float, float, float, float]] = []
@@ -461,7 +499,7 @@ def plot_harmonic_composite(
         )
         visible_values = plane.values.copy()
         visible_values[overlap] = np.nan
-        extent = (*h_range, *v_range)
+        extent = tuple(value / rotor_diameter for value in (*h_range, *v_range))
 
         last_image = ax.imshow(
             np.ma.masked_invalid(visible_values),
@@ -473,24 +511,6 @@ def plot_harmonic_composite(
             vmin=vmin,
             vmax=vmax,
             zorder=2,
-        )
-        ax.plot(
-            [h_range[0], h_range[1], h_range[1], h_range[0], h_range[0]],
-            [v_range[0], v_range[0], v_range[1], v_range[1], v_range[0]],
-            color="black",
-            linewidth=0.8,
-            alpha=0.7,
-            zorder=4,
-        )
-        ax.text(
-            0.5 * (h_range[0] + h_range[1]),
-            v_range[1] - 0.025 * (v_range[1] - v_range[0]),
-            plane.distance_label,
-            ha="center",
-            va="top",
-            fontsize=9,
-            bbox={"facecolor": "white", "alpha": 0.65, "edgecolor": "none"},
-            zorder=5,
         )
         covered_extents.append((*h_range, *v_range))
         rows.append(
@@ -510,10 +530,20 @@ def plot_harmonic_composite(
         )
 
     assert last_image is not None
-    cbar = fig.colorbar(last_image, ax=ax)
-    cbar.set_label(colorbar_label(component, harmonic_quantity))
-    ax.set_xlabel(f"{first.horizontal_axis} [mm]")
-    ax.set_ylabel(f"{first.vertical_axis} [mm]")
+    # imshow sets limits to its own extent; restore the union of all volumes.
+    ax.set_xlim(
+        min(extent[0] for extent in covered_extents) / rotor_diameter,
+        max(extent[1] for extent in covered_extents) / rotor_diameter,
+    )
+    ax.set_ylim(
+        min(extent[2] for extent in covered_extents) / rotor_diameter,
+        max(extent[3] for extent in covered_extents) / rotor_diameter,
+    )
+    if add_colorbar:
+        cbar = fig.colorbar(last_image, ax=ax)
+        cbar.set_label(colorbar_label(component, harmonic_quantity))
+    ax.set_xlabel(f"${first.horizontal_axis}/D$")
+    ax.set_ylabel(f"${first.vertical_axis}/D$")
     ax.set_aspect("equal", adjustable="box")
     ax.set_title(
         title
@@ -522,8 +552,11 @@ def plot_harmonic_composite(
             f"{first.plane_axis}={requested_plane_value:g} composite"
         )
     )
-    fig.savefig(output, dpi=dpi)
-    plt.close(fig)
+    if first.min_r2 is not None:
+        ax.set_title(f"{ax.get_title()} (R² > {first.min_r2:g})")
+    if owns_figure:
+        fig.savefig(output, dpi=dpi)
+        plt.close(fig)
     return rows
 
 
@@ -552,6 +585,7 @@ def manifest_row(
         "component": component,
         "harmonic_quantity": harmonic_quantity,
         "min_valid_fraction": min_valid_fraction,
+        "min_r2": "" if plane.min_r2 is None else plane.min_r2,
         "accepted_cells": "" if plane.accepted_cells is None else plane.accepted_cells,
         "overlap_cells_masked": overlap_cells_masked,
         "visible_cells": int(np.isfinite(plotted_values).sum()),
@@ -573,9 +607,22 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
     parser.add_argument("phase_average_root_or_file", type=Path)
+    parser.add_argument(
+        "--frequency-hz", type=float, default=None,
+        help="select frequency-suffixed filenames, e.g. 2 selects phase_average_2Hz.nc",
+    )
     parser.add_argument("--case", default=None, help="moving case/label substring to plot, e.g. SurgeLF")
     parser.add_argument("--plane", choices=("x", "y", "z"), default="z")
     parser.add_argument("--plane-value", type=float, default=0.0)
+    parser.add_argument(
+        "--rotor-diameter", type=float, default=1200.0,
+        help="rotor diameter D in source coordinate units for dimensionless axes",
+    )
+    parser.add_argument(
+        "--exclude-distance", type=float, action="append", default=[],
+        metavar="D",
+        help="exclude a downstream distance in rotor diameters, e.g. 1.625; repeat for multiple distances",
+    )
     parser.add_argument(
         "--component",
         "--harmonic-component",
@@ -596,6 +643,10 @@ def build_parser() -> argparse.ArgumentParser:
             "mask cells whose lowest phase-bin valid-sample fraction is not "
             "above this threshold for the selected component; use 0 to disable"
         ),
+    )
+    parser.add_argument(
+        "--min-r2", type=float, default=None,
+        help="only show cells with finite harmonic R2 strictly above this value (0 to 1), e.g. 0.90",
     )
     parser.add_argument("--cmap", default=None, help="Matplotlib colormap")
     parser.add_argument("--vmin", type=float, default=None)
@@ -621,10 +672,22 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> None:
-    args = build_parser().parse_args()
+    parser = build_parser()
+    args = parser.parse_args()
+    if not np.isfinite(args.rotor_diameter) or args.rotor_diameter <= 0:
+        parser.error("--rotor-diameter must be finite and positive")
+    if args.min_r2 is not None and not 0.0 <= args.min_r2 <= 1.0:
+        parser.error("--min-r2 must be between 0 and 1; use 0.90 for 90%")
     paths = discover_phase_average_files(args.phase_average_root_or_file)
+    if args.frequency_hz is not None:
+        if not np.isfinite(args.frequency_hz) or args.frequency_hz <= 0:
+            parser.error("--frequency-hz must be finite and positive")
+        paths = [path for path in paths if filename_frequency(path) == args.frequency_hz]
     if not paths:
-        raise SystemExit(f"No phase_average.nc files found in {args.phase_average_root_or_file}")
+        raise SystemExit(
+            f"No matching phase_average.nc or phase_average_*Hz.nc files found in "
+            f"{args.phase_average_root_or_file}"
+        )
 
     planes = [
         load_harmonic_plane(
@@ -642,6 +705,27 @@ def main() -> None:
         matched_planes,
         include_static=args.include_static,
     )
+    if args.exclude_distance:
+        selected_planes = [
+            plane for plane in selected_planes
+            if plane.distance_value is None or not any(
+                np.isclose(plane.distance_value, distance, rtol=0, atol=1e-9)
+                for distance in args.exclude_distance
+            )
+        ]
+        if not selected_planes:
+            parser.error("No planes remain after --exclude-distance filtering")
+    frequencies = {filename_frequency(plane.path) for plane in selected_planes}
+    if len(frequencies) > 1:
+        parser.error(
+            "Selected files have mixed frequency suffixes (or include unsuffixed files). "
+            "Use --frequency-hz to select one frequency, or pass one file directly."
+        )
+    if args.min_r2 is not None:
+        selected_planes = [
+            apply_r2_mask(plane, args.component, args.min_r2)
+            for plane in selected_planes
+        ]
     cmap_name = args.cmap or default_cmap(args.harmonic_quantity)
 
     if args.single or args.phase_average_root_or_file.is_file():
@@ -666,6 +750,7 @@ def main() -> None:
             vmax=vmax,
             title=args.title,
             dpi=args.dpi,
+            rotor_diameter=args.rotor_diameter,
         )
         rows = [
             manifest_row(
@@ -713,10 +798,16 @@ def main() -> None:
             vmax=vmax,
             title=args.title,
             dpi=args.dpi,
+            rotor_diameter=args.rotor_diameter,
         )
         for row in rows:
             row["min_valid_fraction"] = args.min_valid_fraction
 
+    for row in rows:
+        row["rotor_diameter"] = args.rotor_diameter
+        row["coordinate_normalization"] = "coordinate / rotor_diameter"
+        frequency = filename_frequency(Path(str(row["source_file"])))
+        row["filename_frequency_hz"] = "" if frequency is None else frequency
     with output.with_suffix(".csv").open("w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
         writer.writeheader()

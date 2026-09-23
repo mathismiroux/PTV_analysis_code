@@ -3,6 +3,11 @@ from __future__ import annotations
 import argparse
 import csv
 import fnmatch
+import hashlib
+import json
+from datetime import datetime, timezone
+import platform
+import subprocess
 from pathlib import Path
 import sys
 
@@ -241,9 +246,12 @@ def radial_average_wake_deficit(
     require_all_components: bool,
     min_valid_fraction: float,
     u_inf: float | None,
+    crop_fraction: float = 0.1,
 ) -> RadialWakeVolume:
     if not 0.0 <= min_valid_fraction <= 1.0:
         raise ValueError("min_valid_fraction must be between 0 and 1")
+    if not np.isfinite(crop_fraction) or not 0 <= crop_fraction < 0.5:
+        raise ValueError("crop_fraction must be between 0 (inclusive) and 0.5 (exclusive)")
     with h5py.File(path, "r") as h5:
         label = str(h5.attrs.get("label", path.parent.name))
         case_key, distance_label, distance_value = parse_case_distance(label)
@@ -260,6 +268,20 @@ def radial_average_wake_deficit(
         )
         wake_deficit = (free_stream - u) / free_stream
         wake_deficit[~valid] = np.nan
+
+    # Crop by physical coordinate span before any radial averaging.
+    selections = []
+    for coordinate in (z, y, x):
+        lower, upper = float(np.min(coordinate)), float(np.max(coordinate))
+        margin = crop_fraction * (upper - lower)
+        selection = np.flatnonzero(
+            (coordinate >= lower + margin) & (coordinate <= upper - margin)
+        )
+        if not selection.size:
+            raise ValueError(f"Crop leaves an empty coordinate axis in {path}; reduce --crop-fraction")
+        selections.append(selection)
+    wake_deficit = wake_deficit[np.ix_(*selections)]
+    z, y, x = (coordinate[selection] for coordinate, selection in zip((z, y, x), selections))
 
     yy, zz = np.meshgrid(y, z)
     radius = np.sqrt((yy - axis_y) ** 2 + (zz - axis_z) ** 2)
@@ -349,7 +371,11 @@ def plot_radial_group(
     cmap_name: str,
     contour_step: float,
     contour_label_step: float,
+    rotor_diameter: float = 1200.0,
+    crop_fraction: float = 0.1,
 ) -> Path:
+    if not np.isfinite(rotor_diameter) or rotor_diameter <= 0:
+        raise ValueError("rotor_diameter must be finite and positive")
     finite_arrays = [
         volume.wake_deficit[np.isfinite(volume.wake_deficit)] for volume in volumes
     ]
@@ -376,10 +402,10 @@ def plot_radial_group(
         radial_min = 0.0
         radial_max = float(volume.radial_centres[-1] + 0.5 * radial_bin_width)
         extent = (
-            float(np.nanmin(volume.x)),
-            float(np.nanmax(volume.x)),
-            radial_min,
-            radial_max,
+            float(np.nanmin(volume.x)) / rotor_diameter,
+            float(np.nanmax(volume.x)) / rotor_diameter,
+            radial_min / rotor_diameter,
+            radial_max / rotor_diameter,
         )
         last_image = ax.imshow(
             np.ma.masked_invalid(visible),
@@ -392,7 +418,7 @@ def plot_radial_group(
             vmax=vmax,
             zorder=2,
         )
-        if contour_step > 0:
+        if contour_step > 0 and min(visible.shape) >= 2:
             contour_min = np.floor(vmin / contour_step) * contour_step
             contour_max = np.ceil(vmax / contour_step) * contour_step
             levels = np.arange(
@@ -401,7 +427,7 @@ def plot_radial_group(
                 contour_step,
             )
             if levels.size:
-                xx, rr = np.meshgrid(volume.x, volume.radial_centres)
+                xx, rr = np.meshgrid(volume.x / rotor_diameter, volume.radial_centres / rotor_diameter)
                 contours = ax.contour(
                     xx,
                     rr,
@@ -433,11 +459,11 @@ def plot_radial_group(
                         )
         ax.plot(
             [
-                volume.x_range[0],
-                volume.x_range[1],
-                volume.x_range[1],
-                volume.x_range[0],
-                volume.x_range[0],
+                volume.x_range[0] / rotor_diameter,
+                volume.x_range[1] / rotor_diameter,
+                volume.x_range[1] / rotor_diameter,
+                volume.x_range[0] / rotor_diameter,
+                volume.x_range[0] / rotor_diameter,
             ],
             [extent[2], extent[2], extent[3], extent[3], extent[2]],
             color="black",
@@ -445,22 +471,14 @@ def plot_radial_group(
             alpha=0.7,
             zorder=5,
         )
-        ax.text(
-            0.5 * (volume.x_range[0] + volume.x_range[1]),
-            extent[3] - 0.04 * (extent[3] - extent[2]),
-            volume.distance_label,
-            ha="center",
-            va="top",
-            fontsize=9,
-            bbox={"facecolor": "white", "alpha": 0.65, "edgecolor": "none"},
-            zorder=6,
-        )
         covered_ranges.append(volume.x_range)
         manifest_rows.append(
             {
                 "case_key": case_key,
                 "source_label": volume.source_label,
                 "distance_label": volume.distance_label,
+                "rotor_diameter": rotor_diameter,
+                "crop_fraction": crop_fraction,
                 "axis_y": axis_y,
                 "axis_z": axis_z,
                 "radial_bin_width": radial_bin_width,
@@ -482,6 +500,8 @@ def plot_radial_group(
                         "source_label": volume.source_label,
                         "distance_label": volume.distance_label,
                         "x": float(x_value),
+                        "x_over_d": float(x_value / rotor_diameter),
+                        "r_over_d": float(radius / rotor_diameter),
                         "radial_distance": float(radius),
                         "wake_deficit": volume.wake_deficit[radial_index, x_index],
                         "count": int(volume.counts[radial_index, x_index]),
@@ -493,8 +513,8 @@ def plot_radial_group(
     cbar = fig.colorbar(last_image, ax=ax)
     cbar.set_label(r"$(U_\infty-\overline{u})/U_\infty$")
     ax.set_title(f"{case_key}: radial mean wake deficit", pad=12)
-    ax.set_xlabel("x [mm]")
-    ax.set_ylabel("radial distance in vertical-lateral plane [mm]")
+    ax.set_xlabel(r"$x/D$")
+    ax.set_ylabel(r"$r/D$")
     output, manifest, data_output = available_radial_output_paths(
         output_folder,
         case_key,
@@ -503,6 +523,137 @@ def plot_radial_group(
     plt.close(fig)
     write_manifest(manifest, manifest_rows)
     write_manifest(data_output, data_rows)
+    return output
+
+
+def static_on_moving_grid(moving: RadialWakeVolume, static: RadialWakeVolume) -> np.ndarray:
+    """Interpolate within one volume only, preserving NaN holes and radial bins."""
+    result = np.full_like(moving.wake_deficit, np.nan)
+    order = np.argsort(static.x)
+    x = static.x[order]
+    if np.any(np.diff(x) <= 0):
+        raise ValueError(f"Static x coordinates must be unique: {static.path}")
+    for row, radius in enumerate(moving.radial_centres):
+        matches = np.flatnonzero(np.isclose(static.radial_centres, radius))
+        if matches.size:
+            # Do not drop NaNs: interpolation across a missing sample stays missing.
+            result[row] = np.interp(moving.x, x, static.wake_deficit[matches[0], order],
+                                    left=np.nan, right=np.nan)
+    return result
+
+
+def combined_case_label(case_key: str, st_lf: float, st_hf: float) -> str:
+    for suffix, st in (("LF", st_lf), ("HF", st_hf)):
+        if case_key.endswith(suffix):
+            return case_key[:-len(suffix)] + "\n" + rf"$St={st:g}$"
+    return case_key
+
+
+def plot_combined_radial(groups: dict[str, list[RadialWakeVolume]], args: argparse.Namespace,
+                         run_manifest: dict) -> Path:
+    static_key = args.static_case
+    if static_key not in groups:
+        raise ValueError(f"Combined plot requires static case {static_key!r}; pass a common parent folder or --static-case")
+    preferred = ["SurgeLF", "SurgeHF", "PitchLF", "PitchHF"]
+    moving_keys = sorted((key for key in groups if key != static_key),
+                         key=lambda key: (preferred.index(key) if key in preferred else len(preferred), key))
+    if not moving_keys:
+        raise ValueError("Combined plot requires at least one moving case")
+    static_by_distance = {}
+    static_covered = []
+    for volume in groups[static_key]:
+        if volume.distance_value is None or volume.distance_value in static_by_distance:
+            raise ValueError("Combined plot requires unique, known downstream distances in the static case")
+        visible = volume.wake_deficit.copy()
+        visible[:, _x_covered(volume.x, static_covered)] = np.nan
+        static_covered.append(volume.x_range)
+        static_by_distance[volume.distance_value] = RadialWakeVolume(
+            volume.case_key, volume.distance_label, volume.distance_value, volume.source_label,
+            volume.path, volume.x, volume.radial_centres, visible, volume.counts)
+    rows = []
+    records = []
+    for key in [static_key, *moving_keys]:
+        panels = []
+        covered = []
+        for volume in groups[key]:
+            overlap = _x_covered(volume.x, covered)
+            covered.append(volume.x_range)
+            reference = static_by_distance.get(volume.distance_value)
+            baseline = (static_on_moving_grid(volume, reference) if reference is not None
+                        else np.full_like(volume.wake_deficit, np.nan))
+            values = volume.wake_deficit.copy() if key == static_key else volume.wake_deficit - baseline
+            values[:, overlap] = np.nan
+            panels.append((volume, values))
+            for ri, radius in enumerate(volume.radial_centres):
+                for xi, x in enumerate(volume.x):
+                    records.append({"case_key": key, "source_path": str(volume.path.resolve()),
+                                    "static_path": str(reference.path.resolve()) if reference else "",
+                                    "x_over_d": float(x / args.rotor_diameter),
+                                    "r_over_d": float(radius / args.rotor_diameter),
+                                    "case_deficit": float(volume.wake_deficit[ri, xi]),
+                                    "static_deficit": float(baseline[ri, xi]),
+                                    "plotted_value": float(values[ri, xi])})
+        if not any(np.isfinite(values).any() for _, values in panels):
+            raise ValueError(f"No valid {'static data' if key == static_key else 'moving/static overlap'} for {key}")
+        rows.append((key, panels))
+    static_values = np.concatenate([v[np.isfinite(v)] for _, v in rows[0][1]])
+    differences = np.concatenate([v[np.isfinite(v)] for _, panels in rows[1:] for _, v in panels])
+    lo, hi = float(static_values.min()), float(static_values.max())
+    if lo == hi:
+        lo, hi = lo - 0.01, hi + 0.01
+    limit = args.difference_limit or max(float(np.max(np.abs(differences))), 1e-6)
+    fig = plt.figure(figsize=(11, 1.75 * len(rows) + 0.8), layout="constrained")
+    grid = fig.add_gridspec(len(rows), 2, width_ratios=[1, 0.025])
+    axes = []
+    images = []
+    for index, (key, panels) in enumerate(rows):
+        ax = fig.add_subplot(grid[index, 0], sharex=axes[0] if axes else None,
+                             sharey=axes[0] if axes else None)
+        axes.append(ax)
+        cmap = plt.get_cmap(args.cmap if index == 0 else args.difference_cmap).copy()
+        cmap.set_bad("white")
+        for volume, values in panels:
+            order = np.argsort(volume.x)
+            x = volume.x[order]
+            # Cell boundaries terminate at the cropped volume extent.
+            if x.size < 2:
+                raise ValueError("Combined plot needs at least two retained x samples per volume")
+            x_edges = np.r_[x[0], (x[:-1] + x[1:]) / 2, x[-1]] / args.rotor_diameter
+            r_edges = np.r_[0, volume.radial_centres + args.radial_bin_width / 2] / args.rotor_diameter
+            image = ax.pcolormesh(x_edges, r_edges, np.ma.masked_invalid(values[:, order]),
+                                 cmap=cmap, vmin=lo if index == 0 else -limit,
+                                 vmax=hi if index == 0 else limit, shading="flat", rasterized=True)
+        images.append(image)
+        ax.set_ylabel(r"$r/D$")
+        ax.text(-0.12, 0.5, combined_case_label(key, args.st_lf, args.st_hf),
+                transform=ax.transAxes, ha="right", va="center", fontsize=11)
+        ax.tick_params(axis="x", labelbottom=index == len(rows) - 1)
+    axes[-1].set_xlabel(r"$x/D$")
+    axes[0].set_xlim(min(v.x_range[0] for vs in groups.values() for v in vs) / args.rotor_diameter,
+                     max(v.x_range[1] for vs in groups.values() for v in vs) / args.rotor_diameter)
+    axes[0].set_ylim(0, max(v.radial_centres[-1] + args.radial_bin_width / 2
+                           for vs in groups.values() for v in vs) / args.rotor_diameter)
+    fig.colorbar(images[0], cax=fig.add_subplot(grid[0, 1]), label=r"$\delta_{\mathrm{static}}$")
+    fig.colorbar(images[1], cax=fig.add_subplot(grid[1:, 1]),
+                 label=r"$\delta_{\mathrm{moving}}-\delta_{\mathrm{static}}$")
+    output, manifest_csv, data_csv = available_radial_output_paths(args.output_folder.resolve(), "combined")
+    fig.savefig(output, dpi=220)
+    plt.close(fig)
+    write_manifest(data_csv, records)
+    write_manifest(manifest_csv, [{"case_key": key, "label": combined_case_label(key, args.st_lf, args.st_hf),
+                                  "static_case": static_key, "vmin": lo if i == 0 else -limit,
+                                  "vmax": hi if i == 0 else limit,
+                                  "cmap": args.cmap if i == 0 else args.difference_cmap}
+                                 for i, (key, _) in enumerate(rows)])
+    run_manifest["combined"] = {
+        "case_order": [key for key, _ in rows], "static_color_limits": [lo, hi],
+        "difference_color_limits": [-limit, limit],
+        "comparison": "Subtract separately normalized radial deficits, moving minus static, at matching downstream distance; linearly interpolate static in x onto moving grid; same radial bins; no extrapolation or bridging NaN holes or volume gaps",
+        "color_limits": "Static finite min/max; shared symmetric maximum absolute difference unless overridden; no contours in combined plot",
+        "st_mapping": {"LF": args.st_lf, "HF": args.st_hf},
+    }
+    run_manifest["outputs"].append({"case_key": "combined", "plot": str(output),
+                                    "manifest_csv": str(manifest_csv), "data_csv": str(data_csv)})
     return output
 
 
@@ -608,6 +759,18 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="include folders such as *_z0 that are excluded by default",
     )
+    parser.add_argument("--crop-fraction", type=float, default=0.1,
+                        help="fraction of each coordinate span discarded at both ends of x, y and z")
+    parser.add_argument("--exclude-1-625d", action="store_true",
+                        help="discard all volumes with distance label 1.625D")
+    parser.add_argument("--rotor-diameter", type=float, default=1200.0,
+                        help="rotor diameter in coordinate units, used for x/D and r/D")
+    parser.add_argument("--combined", action="store_true", help="plot static deficit and moving-minus-static rows in one figure")
+    parser.add_argument("--static-case", default="Static", help="case key used as the static reference")
+    parser.add_argument("--difference-cmap", default="RdBu_r", help="diverging colormap for moving-minus-static")
+    parser.add_argument("--difference-limit", type=float, help="positive symmetric difference color limit; default uses maximum absolute difference")
+    parser.add_argument("--st-lf", type=float, default=0.6, help="St label for LF cases")
+    parser.add_argument("--st-hf", type=float, default=1.5, help="St label for HF cases")
     parser.add_argument("--cmap", default="magma", help="Matplotlib colormap")
     parser.add_argument(
         "--contour-step",
@@ -624,10 +787,83 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def start_run_manifest(args: argparse.Namespace, mean_files: list[Path]) -> tuple[Path, dict]:
+    """Reserve a distinct manifest for this invocation, including resolved metadata."""
+    inputs = []
+    for path in mean_files:
+        stat = path.stat()
+        with h5py.File(path, "r") as h5:
+            coordinates = {}
+            for axis in ("x", "y", "z"):
+                values = h5[axis][:]
+                lower, upper = float(np.min(values)), float(np.max(values))
+                margin = args.crop_fraction * (upper - lower)
+                retained = values[(values >= lower + margin) & (values <= upper - margin)]
+                coordinates[axis] = {
+                    "units_metadata": str(h5[axis].attrs.get("units", "unspecified")),
+                    "original_range": [lower, upper],
+                    "crop_bounds": [lower + margin, upper - margin],
+                    "retained_range": [float(retained.min()), float(retained.max())] if retained.size else None,
+                    "retained_count": int(retained.size),
+                }
+            inputs.append({
+                "path": str(path.resolve()), "size_bytes": stat.st_size,
+                "mtime_ns": stat.st_mtime_ns,
+                "label": str(h5.attrs.get("label", path.parent.name)),
+                "u_inf": _infer_u_inf(h5, args.u_inf),
+                "u_inf_source": "cli" if args.u_inf is not None else "mean.nc attribute",
+                "coordinates": coordinates,
+            })
+    script = Path(__file__).resolve()
+    manifest = {
+        "schema_version": 1,
+        "started_at_utc": datetime.now(timezone.utc).isoformat(),
+        "status": "running",
+        "argv": [sys.executable, *sys.argv],
+        "command_line": subprocess.list2cmdline([sys.executable, *sys.argv]),
+        "working_directory": str(Path.cwd()),
+        "script": str(script),
+        "script_sha256": hashlib.sha256(script.read_bytes()).hexdigest(),
+        "versions": {"python": platform.python_version(), "numpy": np.__version__,
+                     "matplotlib": matplotlib.__version__, "h5py": h5py.__version__},
+        "options": vars(args),
+        "effective_exclude_patterns": [] if args.include_z0 else args.exclude_pattern,
+        "assumptions": {
+            "coordinates": "x streamwise, y vertical, z lateral; rotor coordinates, diameter and bin width share input coordinate units; no unit conversion",
+            "crop": "Discard crop_fraction of each coordinate span at both ends of x, y and z before averaging; retain samples on crop bounds",
+            "deficit": "(u_inf - u_mean) / u_inf; u_inf resolved separately for each input",
+            "radial_average": "Unweighted mean of finite valid voxels in y-z annuli about (axis_y, axis_z); empty bins are NaN",
+            "axes": "x / rotor_diameter and radius / rotor_diameter; no streamwise origin shift",
+            "overlap": "Sort by distance then x range; mask downstream x columns covered by earlier cropped volumes",
+            "color_limits": "Per-case 1st and 99th percentiles of finite cropped radial means, before overlap masking",
+            "volume_labels": "Omitted; numeric contour labels controlled separately",
+        },
+        "inputs": inputs,
+        "outputs": [],
+    }
+    for index in range(10000):
+        suffix = "" if index == 0 else f"_{index:03d}"
+        path = args.output_folder.resolve() / f"radial_wake_deficit_run{suffix}.json"
+        try:
+            with path.open("x", encoding="utf-8") as stream:
+                json.dump(manifest, stream, indent=2, default=str)
+                stream.write("\n")
+            return path, manifest
+        except FileExistsError:
+            continue
+    raise FileExistsError("No available run manifest filename")
+
+
 def main() -> None:
     args = build_parser().parse_args()
     if not 0.0 <= args.min_valid_fraction <= 1.0:
         raise SystemExit("--min-valid-fraction must be between 0 and 1.")
+    if not np.isfinite(args.rotor_diameter) or args.rotor_diameter <= 0:
+        raise SystemExit("--rotor-diameter must be finite and positive.")
+    if not np.isfinite(args.crop_fraction) or not 0 <= args.crop_fraction < 0.5:
+        raise SystemExit("--crop-fraction must be in [0, 0.5).")
+    if args.difference_limit is not None and (not np.isfinite(args.difference_limit) or args.difference_limit <= 0):
+        raise SystemExit("--difference-limit must be finite and positive.")
     output_folder = args.output_folder.resolve()
     output_folder.mkdir(parents=True, exist_ok=True)
     mean_files = discover_radial_mean_files(
@@ -637,43 +873,75 @@ def main() -> None:
         if args.include_z0
         else tuple(args.exclude_pattern or ()),
     )
+    if args.exclude_1_625d:
+        selected_files = []
+        for path in mean_files:
+            with h5py.File(path, "r") as h5:
+                label = str(h5.attrs.get("label", path.parent.name))
+            distance = parse_case_distance(label)[2]
+            if distance is None or not np.isclose(distance, 1.625):
+                selected_files.append(path)
+        mean_files = selected_files
     if not mean_files:
         inputs = ", ".join(str(path) for path in args.mean_inputs)
         raise SystemExit(f"No mean.nc files found for input(s): {inputs}")
+    manifest_path, run_manifest = start_run_manifest(args, mean_files)
+    print(f"Run manifest: {manifest_path}", flush=True)
     try:
-        volumes = [
-            radial_average_wake_deficit(
-                path,
+        try:
+            volumes = [
+                radial_average_wake_deficit(
+                    path,
+                    axis_y=args.axis_y,
+                    axis_z=args.axis_z,
+                    radial_bin_width=args.radial_bin_width,
+                    invalid_samples=args.invalid_samples,
+                    require_all_components=args.require_all_components,
+                    min_valid_fraction=args.min_valid_fraction,
+                    u_inf=args.u_inf,
+                    crop_fraction=args.crop_fraction,
+                )
+                for path in mean_files
+            ]
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
+        groups = group_radial_volumes(volumes)
+        print(f"Found {len(mean_files)} mean files in {len(groups)} group(s).", flush=True)
+        if args.combined:
+            output = plot_combined_radial(groups, args, run_manifest)
+            print(f"Saved combined plot: {output.resolve()}", flush=True)
+        for case_key, items in ([] if args.combined else groups.items()):
+            output = plot_radial_group(
+                case_key,
+                items,
+                output_folder=output_folder,
                 axis_y=args.axis_y,
                 axis_z=args.axis_z,
                 radial_bin_width=args.radial_bin_width,
                 invalid_samples=args.invalid_samples,
                 require_all_components=args.require_all_components,
                 min_valid_fraction=args.min_valid_fraction,
-                u_inf=args.u_inf,
+                cmap_name=args.cmap,
+                contour_step=args.contour_step,
+                contour_label_step=args.contour_label_step,
+                rotor_diameter=args.rotor_diameter,
+                crop_fraction=args.crop_fraction,
             )
-            for path in mean_files
-        ]
-    except ValueError as exc:
-        raise SystemExit(str(exc)) from exc
-    groups = group_radial_volumes(volumes)
-    print(f"Found {len(mean_files)} mean files in {len(groups)} group(s).", flush=True)
-    for case_key, items in groups.items():
-        output = plot_radial_group(
-            case_key,
-            items,
-            output_folder=output_folder,
-            axis_y=args.axis_y,
-            axis_z=args.axis_z,
-            radial_bin_width=args.radial_bin_width,
-            invalid_samples=args.invalid_samples,
-            require_all_components=args.require_all_components,
-            min_valid_fraction=args.min_valid_fraction,
-            cmap_name=args.cmap,
-            contour_step=args.contour_step,
-            contour_label_step=args.contour_label_step,
-        )
-        print(f"Saved plot: {output.resolve()}", flush=True)
+            run_manifest["outputs"].append({
+                "case_key": case_key, "plot": str(output.resolve()),
+                "manifest_csv": str(output.with_suffix(".csv").resolve()),
+                "data_csv": str(output.with_name(output.stem + "_data.csv").resolve()),
+            })
+            print(f"Saved plot: {output.resolve()}", flush=True)
+        run_manifest["status"] = "complete"
+    except BaseException as exc:
+        run_manifest["status"] = "failed"
+        run_manifest["error"] = str(exc)
+        raise
+    finally:
+        run_manifest["finished_at_utc"] = datetime.now(timezone.utc).isoformat()
+        manifest_path.write_text(json.dumps(run_manifest, indent=2, default=str) + "\n", encoding="utf-8")
+
 
 
 if __name__ == "__main__":

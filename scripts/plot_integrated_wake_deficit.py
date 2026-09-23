@@ -2,6 +2,10 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
+import hashlib
+import subprocess
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from pathlib import Path
 import sys
@@ -22,6 +26,8 @@ from scripts.plot_radial_wake_deficit import (
     _infer_u_inf,
     _valid_volume_mask,
     discover_radial_mean_files,
+    radial_average_wake_deficit,
+    combined_case_label,
 )
 
 
@@ -39,6 +45,9 @@ class IntegratedWakeDeficit:
     valid_points: int
     integration_radius: float | None
     reduction: str
+    rotor_area_fraction: float | None = None
+    required_radial_bins: int | None = None
+    valid_radial_bins: int | None = None
 
 
 def _plane_valid_mask(
@@ -69,6 +78,105 @@ def _center_x_index(x: np.ndarray) -> int:
     return nearest_index(x, 0.5 * (float(np.nanmin(x)) + float(np.nanmax(x))))
 
 
+def crop_volume(x, y, z, u, valid, fraction):
+    if not np.isfinite(fraction) or not 0 <= fraction < 0.5:
+        raise ValueError("--crop-fraction must be in [0, 0.5)")
+    indices = []
+    for coordinate in (z, y, x):
+        lower, upper = float(coordinate.min()), float(coordinate.max())
+        margin = fraction * (upper - lower)
+        selected = np.flatnonzero((coordinate >= lower + margin) & (coordinate <= upper - margin))
+        if not selected.size:
+            raise ValueError("Crop leaves an empty coordinate axis; reduce --crop-fraction")
+        indices.append(selected)
+    return (x[indices[2]], y[indices[1]], z[indices[0]],
+            u[np.ix_(*indices)], valid[np.ix_(*indices)])
+
+
+def reduce_cross_plane(deficit, valid, y, z, axis_y, axis_z, integration_radius,
+                       z_plane, averaging, rotor_side, min_rotor_area_fraction):
+    if averaging == "plane":
+        mask, z_used, reduction = _plane_valid_mask(y, z, axis_y, axis_z, integration_radius, z_plane)
+        values = deficit[valid & mask & np.isfinite(deficit)]
+        return (float(np.mean(values)) if values.size else np.nan,
+                int(values.size), z_used, reduction, None)
+    if integration_radius is None or integration_radius <= 0:
+        raise ValueError("Rotor-annular averaging requires a positive --rotor-diameter or --integration-radius")
+    if z_plane is not None:
+        raise ValueError("Rotor-annular averaging samples the hub plane --rotor-z; omit --z-plane")
+    zi = nearest_index(z, axis_z)
+    radii = (y - axis_y) * (1 if rotor_side == "upper" else -1)
+    order = np.argsort(radii[radii >= 0])
+    selected = np.flatnonzero(radii >= 0)[order]
+    radii = radii[selected]
+    profile = np.where(valid[zi, selected], deficit[zi, selected], np.nan)
+    if np.any(np.diff(radii) <= 0):
+        raise ValueError("Rotor-annular averaging requires unique vertical coordinates")
+    # Use each outer-radius sample for its annulus, exactly as in the paper.
+    # If R is bracketed by measured samples, interpolate the tip without extrapolation.
+    inside = (radii > 0) & (radii <= integration_radius)
+    edges, samples = radii[inside], profile[inside]
+    if radii.size and radii[0] <= integration_radius <= radii[-1] and not np.any(radii == integration_radius):
+        edges = np.r_[edges, integration_radius]
+        samples = np.r_[samples, np.interp(integration_radius, radii, profile)]
+    weights = np.pi * np.diff(np.r_[0., edges ** 2])
+    finite = np.isfinite(samples)
+    area = float(weights[finite].sum())
+    fraction = area / (np.pi * integration_radius ** 2)
+    value = float(np.sum(samples[finite] * weights[finite]) / area) if area else np.nan
+    if fraction + 1e-12 < min_rotor_area_fraction:
+        value = np.nan
+    return value, int(finite.sum()), float(z[zi]), "rotor-profile-" + rotor_side, fraction
+
+
+def integrate_radial_bins(volume, radius, bin_width):
+    """Integrate existing annular means; every bin intersecting [0, R) is required."""
+    if radius is None or not np.isfinite(radius) or radius <= 0:
+        raise ValueError("Rotor-annular averaging requires a positive rotor radius")
+    if not np.isfinite(bin_width) or bin_width <= 0:
+        raise ValueError("--radial-bin-width must be finite and positive")
+    required = int(np.ceil(radius / bin_width))
+    edges = np.minimum(np.arange(required + 1) * bin_width, radius)
+    weights = np.diff((edges / radius) ** 2)
+    deficits = np.full((required, volume.x.size), np.nan)
+    counts = np.zeros((required, volume.x.size), dtype=int)
+    available = min(required, volume.radial_centres.size)
+    deficits[:available] = volume.wake_deficit[:available]
+    counts[:available] = volume.counts[:available]
+    valid = np.isfinite(deficits) & (counts > 0)
+    complete = np.all(valid, axis=0)
+    means = np.full(volume.x.size, np.nan)
+    means[complete] = weights @ deficits[:, complete]
+    return means, (weights[:, None] * valid).sum(axis=0), valid.sum(axis=0), counts.sum(axis=0), required
+
+
+def rotor_bin_slices(path, axis_y, axis_z, integration_radius, invalid_samples,
+                     require_all_components, min_valid_fraction, u_inf, crop_fraction,
+                     radial_bin_width, rotor_diameter, edge_slices_to_drop, z_plane):
+    if z_plane is not None:
+        raise ValueError("Rotor-annular averaging uses the full volume; omit --z-plane")
+    volume = radial_average_wake_deficit(
+        path, axis_y, axis_z, radial_bin_width, invalid_samples,
+        require_all_components, min_valid_fraction, u_inf, crop_fraction)
+    means, fractions, valid_bins, counts, required = integrate_radial_bins(
+        volume, integration_radius, radial_bin_width)
+    results = []
+    for index, x in enumerate(volume.x):
+        value = means[index]
+        if index < edge_slices_to_drop or index >= volume.x.size - edge_slices_to_drop:
+            value = np.nan
+        results.append(IntegratedWakeDeficit(
+            case_key=volume.case_key, distance_label=volume.distance_label,
+            distance_value=volume.distance_value,
+            plot_distance_d=float(x) / rotor_diameter if rotor_diameter else volume.distance_value,
+            source_label=volume.source_label, path=path, x_used=float(x), z_used=None,
+            wake_deficit=float(value), valid_points=int(counts[index]),
+            integration_radius=integration_radius, reduction="rotor-annular",
+            rotor_area_fraction=float(fractions[index]), required_radial_bins=required,
+            valid_radial_bins=int(valid_bins[index])))
+    return results
+
+
 def integrated_wake_deficit(
     path: Path,
     axis_y: float,
@@ -80,7 +188,19 @@ def integrated_wake_deficit(
     u_inf: float | None,
     x_value: float | None = None,
     z_plane: float | None = None,
+    crop_fraction: float = 0.0,
+    averaging: str = "plane",
+    rotor_side: str = "upper",
+    min_rotor_area_fraction: float = 1.0,
+    radial_bin_width: float = 25.0,
 ) -> IntegratedWakeDeficit:
+    if averaging == "rotor-annular":
+        results = rotor_bin_slices(path, axis_y, axis_z, integration_radius, invalid_samples,
+                                   require_all_components, min_valid_fraction, u_inf, crop_fraction,
+                                   radial_bin_width, None, 0, z_plane)
+        x = np.array([item.x_used for item in results])
+        index = _center_x_index(x) if x_value is None else nearest_index(x, x_value)
+        return results[index]
     with h5py.File(path, "r") as h5:
         label = str(h5.attrs.get("label", path.parent.name))
         case_key, distance_label, distance_value = parse_case_distance(label)
@@ -96,20 +216,12 @@ def integrated_wake_deficit(
             min_valid_fraction,
         )
 
+    x, y, z, u, valid = crop_volume(x, y, z, u, valid, crop_fraction)
     x_index = _center_x_index(x) if x_value is None else nearest_index(x, x_value)
     wake_deficit = (free_stream - u[:, :, x_index]) / free_stream
-    plane_mask, z_used, reduction = _plane_valid_mask(
-        y,
-        z,
-        axis_y,
-        axis_z,
-        integration_radius,
-        z_plane,
-    )
-    plane_valid = valid[:, :, x_index] & plane_mask & np.isfinite(wake_deficit)
-
-    values = wake_deficit[plane_valid]
-    integrated_value = float(np.mean(values)) if values.size else np.nan
+    integrated_value, count, z_used, reduction, area_fraction = reduce_cross_plane(
+        wake_deficit, valid[:, :, x_index], y, z, axis_y, axis_z, integration_radius,
+        z_plane, averaging, rotor_side, min_rotor_area_fraction)
     return IntegratedWakeDeficit(
         case_key=case_key,
         distance_label=distance_label,
@@ -120,9 +232,10 @@ def integrated_wake_deficit(
         x_used=float(x[x_index]),
         z_used=z_used,
         wake_deficit=integrated_value,
-        valid_points=int(values.size),
+        valid_points=count,
         integration_radius=integration_radius,
         reduction=reduction,
+        rotor_area_fraction=area_fraction,
     )
 
 
@@ -139,7 +252,16 @@ def integrated_wake_deficit_slices(
     min_plane_valid_fraction: float,
     edge_slices_to_drop: int,
     z_plane: float | None,
+    crop_fraction: float = 0.0,
+    averaging: str = "plane",
+    rotor_side: str = "upper",
+    min_rotor_area_fraction: float = 1.0,
+    radial_bin_width: float = 25.0,
 ) -> list[IntegratedWakeDeficit]:
+    if averaging == "rotor-annular":
+        return rotor_bin_slices(path, axis_y, axis_z, integration_radius, invalid_samples,
+                                require_all_components, min_valid_fraction, u_inf, crop_fraction,
+                                radial_bin_width, rotor_diameter, edge_slices_to_drop, z_plane)
     with h5py.File(path, "r") as h5:
         label = str(h5.attrs.get("label", path.parent.name))
         case_key, distance_label, distance_value = parse_case_distance(label)
@@ -155,33 +277,24 @@ def integrated_wake_deficit_slices(
             min_valid_fraction,
         )
 
-    plane_mask, z_used, reduction = _plane_valid_mask(
-        y,
-        z,
-        axis_y,
-        axis_z,
-        integration_radius,
-        z_plane,
-    )
-
-    slice_values = []
-    slice_counts = []
+    x, y, z, u, valid = crop_volume(x, y, z, u, valid, crop_fraction)
+    slice_values, slice_counts, area_fractions = [], [], []
     for x_index in range(x.size):
+        deficit = (free_stream - u[:, :, x_index]) / free_stream
+        value, count, z_used, reduction, area_fraction = reduce_cross_plane(
+            deficit, valid[:, :, x_index], y, z, axis_y, axis_z, integration_radius,
+            z_plane, averaging, rotor_side, min_rotor_area_fraction)
         if x_index < edge_slices_to_drop or x_index >= x.size - edge_slices_to_drop:
-            slice_values.append(np.nan)
-            slice_counts.append(0)
-            continue
-        wake_deficit = (free_stream - u[:, :, x_index]) / free_stream
-        plane_valid = valid[:, :, x_index] & plane_mask & np.isfinite(wake_deficit)
-        values = wake_deficit[plane_valid]
-        slice_values.append(float(np.mean(values)) if values.size else np.nan)
-        slice_counts.append(int(values.size))
+            value, count = np.nan, 0
+        slice_values.append(value)
+        slice_counts.append(count)
+        area_fractions.append(area_fraction)
 
     max_count = max(slice_counts, default=0)
     min_count = int(np.ceil(min_plane_valid_fraction * max_count))
 
     results = []
-    for x_used, integrated_value, valid_points in zip(x, slice_values, slice_counts):
+    for x_used, integrated_value, valid_points, area_fraction in zip(x, slice_values, slice_counts, area_fractions):
         if valid_points < min_count:
             integrated_value = np.nan
         results.append(
@@ -198,9 +311,15 @@ def integrated_wake_deficit_slices(
                 valid_points=valid_points,
                 integration_radius=integration_radius,
                 reduction=reduction,
+                rotor_area_fraction=area_fraction,
             )
         )
     return results
+
+
+def case_order(case_key: str) -> tuple[int, str]:
+    preferred = ["Static", "SurgeLF", "SurgeHF", "PitchLF", "PitchHF"]
+    return (preferred.index(case_key) if case_key in preferred else len(preferred), case_key)
 
 
 def group_by_case(
@@ -220,7 +339,7 @@ def group_by_case(
                 item.source_label,
             ),
         )
-        for case_key, items in sorted(groups.items())
+        for case_key, items in sorted(groups.items(), key=lambda pair: case_order(pair[0]))
     }
 
 
@@ -247,16 +366,6 @@ def _finite_xy(items: list[IntegratedWakeDeficit]) -> tuple[np.ndarray, np.ndarr
     x_values = np.asarray([x for x, _ in xy], dtype=np.float64)
     y_values = np.asarray([y for _, y in xy], dtype=np.float64)
     return x_values, y_values
-
-
-def _continuous_line_xy(
-    x_values: np.ndarray,
-    y_values: np.ndarray,
-) -> tuple[np.ndarray, np.ndarray]:
-    if x_values.size < 2:
-        return x_values, y_values
-    x_dense = np.linspace(float(x_values[0]), float(x_values[-1]), 300)
-    return x_dense, np.interp(x_dense, x_values, y_values)
 
 
 def missing_distances_by_case(
@@ -293,7 +402,7 @@ def available_output_paths(output_folder: Path) -> tuple[Path, Path]:
         suffix = "" if index == 0 else f"_{index:03d}"
         output = output_folder / f"{stem}{suffix}.png"
         data = output_folder / f"{stem}{suffix}.csv"
-        if not output.exists() and not data.exists():
+        if not output.exists() and not data.exists() and not output.with_name(output.stem + "_run.json").exists():
             return output, data
     raise FileExistsError(
         f"Could not find an available output name for {stem} in {output_folder}"
@@ -309,28 +418,24 @@ def plot_integrated_wake_deficit(
     z_plane: float | None,
     invalid_samples: str,
     require_all_components: bool,
+    crop_fraction: float = 0.0,
+    quantity: str = "deficit",
+    st_lf: float = 0.6,
+    st_hf: float = 1.5,
 ) -> Path:
     groups = group_by_case(values)
     fig, ax = plt.subplots(figsize=(7.2, 4.6), constrained_layout=True)
     rows = []
     for index, (case_key, items) in enumerate(groups.items()):
         x_values, y_values = _finite_xy(items)
-        line_x, line_y = _continuous_line_xy(x_values, y_values)
-        style = _case_style(index)
-        ax.plot(
-            line_x,
-            line_y,
-            label=case_key,
-            color=style["color"],
-            linewidth=style["linewidth"],
-        )
-        ax.plot(
-            x_values,
-            y_values,
-            linestyle="none",
-            color=style["color"],
-            marker=style["marker"],
-            markersize=2.4 if x_values.size > 30 else style["markersize"],
+        if quantity == "velocity":
+            y_values = 1 - y_values
+        style = _case_style(case_order(case_key)[0])
+        ax.scatter(
+            x_values, y_values,
+            label=combined_case_label(case_key, st_lf, st_hf).replace("\n", ", "),
+            color=style["color"], marker=style["marker"],
+            s=12 if x_values.size > 30 else 25,
         )
         for item in items:
             rows.append(
@@ -343,6 +448,11 @@ def plot_integrated_wake_deficit(
                     "x_used": item.x_used,
                     "z_used": item.z_used,
                     "wake_deficit": item.wake_deficit,
+                    "normalized_velocity": 1 - item.wake_deficit,
+                    "rotor_area_fraction": item.rotor_area_fraction,
+                    "required_radial_bins": item.required_radial_bins,
+                    "valid_radial_bins": item.valid_radial_bins,
+                    "crop_fraction": crop_fraction,
                     "valid_points": item.valid_points,
                     "integration_radius": item.integration_radius,
                     "reduction": item.reduction,
@@ -358,7 +468,7 @@ def plot_integrated_wake_deficit(
 
     ax.axhline(0.0, color="0.45", linestyle=":", linewidth=0.8)
     ax.grid(True, color="0.78", linewidth=0.6)
-    ax.set_xlabel("distance [D]")
+    ax.set_xlabel(r"$x/D$")
     if z_plane is None:
         ax.set_ylabel(r"area-averaged $(U_\infty-\overline{u})/U_\infty$")
     else:
@@ -366,7 +476,11 @@ def plot_integrated_wake_deficit(
             rf"$z={z_plane:g}$ plane-averaged "
             r"$(U_\infty-\overline{u})/U_\infty$"
         )
-    ax.set_title("Integrated wake deficit")
+    rotor_averaged = any(item.reduction.startswith("rotor-") for item in values)
+    if rotor_averaged:
+        ax.set_ylabel(r"$\langle\delta\rangle_{\mathrm{rotor}}$")
+    if quantity == "velocity":
+        ax.set_ylabel(r"$\overline{U}/U_\infty$")
     ax.legend(frameon=True)
     output, data = available_output_paths(output_folder)
     fig.savefig(output, dpi=220)
@@ -490,7 +604,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--edge-slices-to-drop",
         type=int,
-        default=2,
+        default=0,
         help=(
             "with --all-x-slices, drop this many streamwise slices from both "
             "the start and end of each volume"
@@ -524,7 +638,67 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="include folders such as *_z0 that are excluded by default",
     )
+    parser.add_argument("--crop-fraction", type=float, default=0.1,
+                        help="fraction discarded at both ends of x, y and z before averaging")
+    parser.add_argument("--averaging", choices=("plane", "rotor-annular", "rotor-profile"), default="plane",
+                        help="plane mean, area-weighted radial-map bins (rotor-annular), or hub-to-tip profile (rotor-profile)")
+    parser.add_argument("--radial-bin-width", type=float, default=25.0,
+                        help="radial-map bin width in coordinate units for rotor-annular averaging")
+    parser.add_argument("--rotor-side", choices=("upper", "lower"), default="upper",
+                        help="vertical hub-to-tip side used only by rotor-profile averaging")
+    parser.add_argument("--min-rotor-area-fraction", type=float, default=1.0,
+                        help="rotor-profile only: minimum valid annular area / rotor area")
+    parser.add_argument("--st-lf", type=float, default=0.6, help="St label for LF cases")
+    parser.add_argument("--st-hf", type=float, default=1.5, help="St label for HF cases")
+    parser.add_argument("--quantity", choices=("deficit", "velocity"), default="deficit",
+                        help="plot normalized deficit or normalized mean velocity")
+    parser.add_argument("--exclude-1-625d", action="store_true", help="exclude the 1.625D volumes")
     return parser
+
+
+def write_run_manifest(output, args, mean_files, integration_radius):
+    inputs = []
+    for path in mean_files:
+        stat = path.stat()
+        with h5py.File(path, "r") as h5:
+            coordinates = {}
+            for axis in ("x", "y", "z"):
+                coord = h5[axis][:]
+                lower, upper = float(coord.min()), float(coord.max())
+                margin = args.crop_fraction * (upper - lower)
+                retained = coord[(coord >= lower + margin) & (coord <= upper - margin)]
+                coordinates[axis] = {"original_range": [lower, upper],
+                                     "crop_bounds": [lower + margin, upper - margin],
+                                     "retained_range": [float(retained.min()), float(retained.max())],
+                                     "retained_count": int(retained.size)}
+            inputs.append({"path": str(path.resolve()), "size_bytes": stat.st_size,
+                           "mtime_ns": stat.st_mtime_ns, "u_inf": _infer_u_inf(h5, args.u_inf),
+                           "coordinates": coordinates})
+    data = {
+        "status": "complete", "finished_at_utc": datetime.now(timezone.utc).isoformat(),
+        "argv": [sys.executable, *sys.argv],
+        "command_line": subprocess.list2cmdline([sys.executable, *sys.argv]),
+        "working_directory": str(Path.cwd()), "options": vars(args),
+        "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        "integration_radius": integration_radius, "inputs": inputs,
+        "versions": {"python": sys.version, "numpy": np.__version__,
+                     "matplotlib": matplotlib.__version__, "h5py": h5py.__version__},
+        "assumptions": {
+            "coordinates": "File coordinates: x streamwise, y vertical, z lateral; no origin shift; all lengths in file units",
+            "crop": "Remove crop_fraction of each x/y/z span from both ends before reduction; edge-slices-to-drop removes additional retained x slices",
+            "plane": "Arithmetic mean of valid points in the selected cross-plane or disk; equal voxel areas assumed",
+            "rotor_profile": "Nearest retained z to rotor-z, upper/lower y hub-to-tip profile; sample U(r_i) weighted by pi*(r_i^2-r_previous^2), starting r_previous=0; tip interpolated only if bracketed; assumes azimuthal symmetry",
+            "missing_profile_area": "Do not bridge invalid radial samples; divide by valid annular area; require min-rotor-area-fraction of pi*R^2, default full coverage",
+            "rotor_annular": "Reuse radial_average_wake_deficit from the radial map, with identical crop, hub, bin width and validity settings; integrate annular means with (outer/R)^2-(inner/R)^2 weights; last area boundary clipped at R (bin mean unchanged)",
+            "radial_bin_coverage": "Every bin intersecting 0 <= r < R must have a finite mean and positive voxel count; otherwise reject the entire x point. No partial-area normalization. min-plane-valid-fraction and min-rotor-area-fraction apply only to plane/profile modes, not radial-bin mode",
+            "normalization": "Per-file u_inf unless overridden; deficit=(u_inf-u)/u_inf; normalized velocity=1-deficit",
+            "presentation": "Scatter only, no title; Static first in black, then SurgeLF, SurgeHF, PitchLF, PitchHF; labels use math-mode St; rotor deficit label is <delta>_rotor with delta=(u_inf-u_mean)/u_inf",
+        },
+        "outputs": {"plot": str(output.resolve()), "csv": str(output.with_suffix('.csv').resolve())},
+    }
+    path = output.with_name(output.stem + "_run.json")
+    path.write_text(json.dumps(data, indent=2, default=str) + "\n", encoding="utf-8")
+    return path
 
 
 def main() -> None:
@@ -539,6 +713,15 @@ def main() -> None:
         raise SystemExit("--min-plane-valid-fraction must be between 0 and 1.")
     if args.edge_slices_to_drop < 0:
         raise SystemExit("--edge-slices-to-drop must be non-negative.")
+    if not np.isfinite(args.radial_bin_width) or args.radial_bin_width <= 0:
+        raise SystemExit("--radial-bin-width must be finite and positive.")
+    if not 0 <= args.crop_fraction < 0.5:
+        raise SystemExit("--crop-fraction must be in [0, 0.5).")
+    if not 0 <= args.min_rotor_area_fraction <= 1:
+        raise SystemExit("--min-rotor-area-fraction must be in [0, 1].")
+    for radius in (args.integration_radius, args.rotor_diameter):
+        if radius is not None and (not np.isfinite(radius) or radius <= 0):
+            raise SystemExit("Rotor diameter and integration radius must be finite and positive.")
     integration_radius = args.integration_radius
     if args.rotor_diameter is not None:
         integration_radius = 0.5 * args.rotor_diameter
@@ -552,6 +735,14 @@ def main() -> None:
         if args.include_z0
         else tuple(args.exclude_pattern or ()),
     )
+    if args.exclude_1_625d:
+        selected = []
+        for path in mean_files:
+            with h5py.File(path, "r") as h5:
+                distance = parse_case_distance(str(h5.attrs.get("label", path.parent.name)))[2]
+            if distance is None or not np.isclose(distance, 1.625):
+                selected.append(path)
+        mean_files = selected
     if not mean_files:
         inputs = ", ".join(str(path) for path in args.mean_inputs)
         raise SystemExit(f"No mean.nc files found for input(s): {inputs}")
@@ -574,6 +765,11 @@ def main() -> None:
                     min_plane_valid_fraction=args.min_plane_valid_fraction,
                     edge_slices_to_drop=args.edge_slices_to_drop,
                     z_plane=args.z_plane,
+                    crop_fraction=args.crop_fraction,
+                    averaging=args.averaging,
+                    rotor_side=args.rotor_side,
+                    min_rotor_area_fraction=args.min_rotor_area_fraction,
+                    radial_bin_width=args.radial_bin_width,
                 )
             ]
         else:
@@ -589,9 +785,16 @@ def main() -> None:
                     u_inf=args.u_inf,
                     x_value=args.x_value,
                     z_plane=args.z_plane,
+                    crop_fraction=args.crop_fraction,
+                    averaging=args.averaging,
+                    rotor_side=args.rotor_side,
+                    min_rotor_area_fraction=args.min_rotor_area_fraction,
+                    radial_bin_width=args.radial_bin_width,
                 )
                 for path in mean_files
             ]
+        if not any(np.isfinite(value.wake_deficit) for value in values):
+            raise ValueError("No valid averages remain. Check crop, validity and rotor-area coverage settings.")
         output = plot_integrated_wake_deficit(
             values,
             output_folder=output_folder,
@@ -603,11 +806,20 @@ def main() -> None:
             z_plane=args.z_plane,
             invalid_samples=args.invalid_samples,
             require_all_components=args.require_all_components,
+            crop_fraction=args.crop_fraction,
+            quantity=args.quantity,
+            st_lf=args.st_lf,
+            st_hf=args.st_hf,
         )
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
 
+    manifest = write_run_manifest(output, args, mean_files, integration_radius)
+    print(f"Saved manifest: {manifest}", flush=True)
     print(f"Found {len(mean_files)} mean files.", flush=True)
+    for case_key, items in group_by_case(values).items():
+        finite_count = sum(np.isfinite(item.wake_deficit) for item in items)
+        print(f"{case_key}: {finite_count}/{len(items)} valid retained slices", flush=True)
     for case_key, distances in missing_distances_by_case(values).items():
         labels = ", ".join(f"{distance:g}D" for distance in distances)
         print(f"Missing distances for {case_key}: {labels}", flush=True)

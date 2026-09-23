@@ -1,10 +1,32 @@
 from pathlib import Path
 
 import numpy as np
+import h5py
+import pytest
 
 from ptv_flow.postprocess import _first_harmonic_from_phase_means
 from scripts.plot_wake_pulsing import is_1p625d_case, reduce_plane, sector_area_weights
 from scripts.view_wake_deficit_modulation import harmonic_fit
+from scripts.plot_wake_pulsing import select_case_frequency_files
+
+
+def test_selects_actual_case_frequency_and_rejects_missing_hf_average(tmp_path):
+    files = []
+    for case in ("PitchHF", "SurgeHF", "PitchLF", "SurgeLF"):
+        folder = tmp_path / f"{case}_1D"
+        folder.mkdir()
+        for frequency in (2, 5):
+            path = folder / f"phase_average_{frequency}Hz.nc"
+            with h5py.File(path, "w") as f:
+                f.attrs["label"] = folder.name
+                f.attrs["frequency_hz"] = frequency
+            files.append(path)
+    selected = select_case_frequency_files(files)
+    assert len(selected) == 4
+    assert all(p.name == ("phase_average_5Hz.nc" if "HF" in p.parent.name
+                          else "phase_average_2Hz.nc") for p in selected)
+    with pytest.raises(ValueError, match="PitchHF at 5.0 Hz"):
+        select_case_frequency_files([p for p in files if p.name != "phase_average_5Hz.nc"])
 
 
 def test_fixed_support_removes_phase_dependent_missing_cell():

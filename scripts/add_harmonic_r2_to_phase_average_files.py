@@ -30,7 +30,10 @@ class ManifestRow:
 def discover_phase_average_files(root_or_file: Path) -> list[Path]:
     if root_or_file.is_file():
         return [root_or_file]
-    return sorted(root_or_file.rglob("phase_average.nc"))
+    return sorted({
+        *root_or_file.rglob("phase_average.nc"),
+        *root_or_file.rglob("phase_average_*Hz.nc"),
+    })
 
 
 def harmonic_r2_chunk(

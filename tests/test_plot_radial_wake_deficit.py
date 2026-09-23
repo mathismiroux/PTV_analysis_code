@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import subprocess
+import json
+from pathlib import Path
 import sys
 
 import h5py
@@ -52,6 +54,7 @@ def test_radial_wake_deficit_excludes_zero_values(tmp_path):
         require_all_components=False,
         min_valid_fraction=0.0,
         u_inf=None,
+        crop_fraction=0,
     )
 
     assert volume.counts[0, 0] == 1
@@ -79,6 +82,7 @@ def test_radial_wake_deficit_applies_min_valid_fraction(tmp_path):
         require_all_components=False,
         min_valid_fraction=0.75,
         u_inf=None,
+        crop_fraction=0,
     )
 
     assert volume.counts[0, 0] == 1
@@ -109,6 +113,8 @@ def test_plot_radial_wake_deficit_writes_plot_and_manifest(tmp_path):
         [
             sys.executable,
             "scripts/plot_radial_wake_deficit.py",
+            "--crop-fraction",
+            "0",
             str(mean_root),
             "--output-folder",
             str(output),
@@ -124,6 +130,15 @@ def test_plot_radial_wake_deficit_writes_plot_and_manifest(tmp_path):
         text=True,
     )
 
+    run = json.loads((output / "radial_wake_deficit_run.json").read_text())
+    assert run["status"] == "complete"
+    assert run["options"]["crop_fraction"] == 0
+    assert run["options"]["rotor_diameter"] == 1200
+    assert run["inputs"][0]["u_inf"] == 4
+    assert run["inputs"][0]["u_inf_source"] == "mean.nc attribute"
+    assert Path(run["outputs"][0]["plot"]).exists()
+    assert "--crop-fraction" in run["argv"]
+    assert len(run["script_sha256"]) == 64
     assert (output / "Static_radial_wake_deficit.png").exists()
     manifest = output / "Static_radial_wake_deficit.csv"
     assert manifest.exists()
@@ -233,6 +248,8 @@ def test_plot_radial_wake_deficit_uses_suffix_in_existing_output_folder(tmp_path
         [
             sys.executable,
             "scripts/plot_radial_wake_deficit.py",
+            "--crop-fraction",
+            "0",
             str(mean_root),
             "--output-folder",
             str(output),
@@ -254,3 +271,104 @@ def test_plot_radial_wake_deficit_uses_suffix_in_existing_output_folder(tmp_path
     assert (output / "Static_radial_wake_deficit_001.png").exists()
     assert (output / "Static_radial_wake_deficit_001.csv").exists()
     assert (output / "Static_radial_wake_deficit_001_data.csv").exists()
+
+
+def test_crop_discards_edges_before_averaging(tmp_path):
+    path = tmp_path / "Static_1D" / "mean.nc"
+    u = np.zeros((11, 11, 11))
+    u[1:-1, 1:-1, 1:-1] = 3.0
+    _write_mean(path, "Static_1D", np.arange(11), np.arange(11), np.arange(11), u)
+    volume = radial_average_wake_deficit(
+        path, axis_y=5, axis_z=5, radial_bin_width=20,
+        invalid_samples="nan", require_all_components=False,
+        min_valid_fraction=0, u_inf=None,
+    )
+    np.testing.assert_array_equal(volume.x, np.arange(1, 10))
+    np.testing.assert_allclose(volume.wake_deficit, 0.25)
+    np.testing.assert_array_equal(volume.counts, np.full((1, 9), 81))
+
+
+def test_exclude_distance_and_nondimensional_csv(tmp_path):
+    import csv
+
+    for distance in ("1", "1.625"):
+        _write_mean(tmp_path / f"Static_{distance}D" / "mean.nc",
+                    f"Static_{distance}D", np.arange(11) * 120,
+                    np.arange(11) * 120, np.arange(11) * 120,
+                    np.full((11, 11, 11), 3.0))
+    output = tmp_path / "plots"
+    subprocess.run([
+        sys.executable, "scripts/plot_radial_wake_deficit.py", str(tmp_path),
+        "--output-folder", str(output), "--rotor-y", "0", "--rotor-z", "0",
+        "--exclude-1-625d", "--rotor-diameter", "1200", "--contour-step", "0",
+    ], check=True, capture_output=True, text=True)
+    with (output / "Static_radial_wake_deficit_data.csv").open() as stream:
+        rows = list(csv.DictReader(stream))
+    run = json.loads((output / "radial_wake_deficit_run.json").read_text())
+    assert len(run["inputs"]) == 1
+    assert run["options"]["exclude_1_625d"] is True
+    assert run["inputs"][0]["coordinates"]["x"]["retained_range"] == [120, 1080]
+    assert {row["distance_label"] for row in rows} == {"1D"}
+    assert min(float(row["x_over_d"]) for row in rows) == 0.1
+    assert max(float(row["x_over_d"]) for row in rows) == 0.9
+    for row in rows:
+        assert float(row["r_over_d"]) == float(row["radial_distance"]) / 1200
+
+
+def test_run_manifest_preserves_previous_runs(tmp_path):
+    from scripts.plot_radial_wake_deficit import build_parser, start_run_manifest
+
+    args = build_parser().parse_args([
+        str(tmp_path), "--output-folder", str(tmp_path),
+        "--rotor-y", "0", "--rotor-z", "0",
+    ])
+    first, _ = start_run_manifest(args, [])
+    original = first.read_bytes()
+    second, _ = start_run_manifest(args, [])
+    assert first != second
+    assert first.read_bytes() == original
+    assert second.exists()
+
+
+def test_static_interpolation_preserves_holes_and_extent():
+    from scripts.plot_radial_wake_deficit import RadialWakeVolume, static_on_moving_grid
+
+    def volume(x, values):
+        return RadialWakeVolume("Static", "1D", 1, "Static_1D", Path("mean.nc"),
+                                np.array(x), np.array([0.5]), np.array([values]),
+                                np.ones((1, len(x))))
+    static = volume([0, 1, 2, 3], [0.0, 0.2, np.nan, 0.6])
+    moving = volume([-1, 0, 0.5, 1, 1.5, 2.5, 3, 4], [0.] * 8)
+    result = static_on_moving_grid(moving, static)[0]
+    np.testing.assert_allclose(result, [np.nan, 0, 0.1, 0.2, np.nan, np.nan, 0.6, np.nan], equal_nan=True)
+
+
+def test_combined_plot_and_difference_values(tmp_path):
+    import csv
+
+    for case, velocity in (("Static", 3), ("SurgeLF", 3.4), ("SurgeHF", 2.6),
+                           ("PitchLF", 3.2), ("PitchHF", 2.8)):
+        for distance, offset in (("1", 0), ("3", 2400)):
+            _write_mean(tmp_path / f"{case}_{distance}D" / "mean.nc",
+                        f"{case}_{distance}D", np.arange(11) * 120 + offset,
+                        np.arange(11) * 60, np.arange(11) * 60,
+                        np.full((11, 11, 11), velocity))
+    output = tmp_path / "plots"
+    subprocess.run([
+        sys.executable, "scripts/plot_radial_wake_deficit.py", str(tmp_path),
+        "--output-folder", str(output), "--rotor-y", "300", "--rotor-z", "300",
+        "--combined", "--radial-bin-width", "60",
+    ], check=True, capture_output=True, text=True)
+    run = json.loads((output / "radial_wake_deficit_run.json").read_text())
+    assert run["status"] == "complete"
+    assert run["combined"]["case_order"] == ["Static", "SurgeLF", "SurgeHF", "PitchLF", "PitchHF"]
+    np.testing.assert_allclose(run["combined"]["difference_color_limits"], [-0.1, 0.1])
+    assert Path(run["outputs"][0]["plot"]).exists()
+    with Path(run["outputs"][0]["data_csv"]).open() as stream:
+        rows = list(csv.DictReader(stream))
+    expected = {"Static": 0.25, "SurgeLF": -0.1, "SurgeHF": 0.1, "PitchLF": -0.05, "PitchHF": 0.05}
+    for row in rows:
+        value = float(row["plotted_value"])
+        if np.isfinite(value):
+            assert np.isclose(value, expected[row["case_key"]])
+    assert not any(0.9 < float(row["x_over_d"]) < 2.1 for row in rows)

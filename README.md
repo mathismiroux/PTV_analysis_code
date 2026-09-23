@@ -652,6 +652,56 @@ pass `--include-static`:
 python scripts\plot_harmonic_amplitude_z0.py "D:\outputs\mean_wake_001" --case Static --include-static --harmonic-component u --output "D:\outputs\figures\static_u_harmonic_amplitude_z0.png"
 ```
 
+To show harmonic amplitude only where the same component has **R2 > 0.90**,
+add `--min-r2 0.90` (a fraction, not 90):
+
+```powershell
+python scripts\plot_harmonic_amplitude_z0.py "D:\outputs\mean_wake_001" --case Static --include-static --harmonic-component u --harmonic-quantity amplitude --min-r2 0.90 --output "D:\outputs\figures\static_u_harmonic_amplitude_z0_r2_gt90.png"
+```
+
+The plotter and R2 update helper discover both `phase_average.nc` and
+`phase_average_*Hz.nc`. For frequency-suffixed files, add `--frequency-hz 2`
+to select `phase_average_2Hz.nc` (or `--frequency-hz 5` for 5 Hz). This selector
+matches the filename suffix, excludes unsuffixed files, and does not recompute
+phase averaging. Mixed frequency suffixes require an explicit selection.
+Use a distinct `--output` filename for each frequency, such as
+`static_u_amplitude_2Hz.png`.
+
+Harmonic maps use dimensionless axes (`x/D` and `y/D` for a z plane), with
+`--rotor-diameter 1200` by default in source coordinate units. Coordinates are
+divided by D without shifting the origin. Composite maps omit volume labels
+and outlines. The diameter is recorded in the CSV manifest.
+
+To compare all moving cases on one harmonic-amplitude figure:
+
+```powershell
+python scripts\plot_harmonic_recap.py "D:\binning64voxel50overlap\outputs\interpolation_x5_t2_t-x-y-z_N10" --harmonic-component u --output "outputs\figures\harmonic_recap_u.png"
+```
+
+Rows are Surge LF, Pitch LF, Surge HF, Pitch HF.
+Side labels show Surge or Pitch with `St=0.6` for LF and `St=1.5` for HF
+(override labels with `--st-lf` and `--st-hf`). LF uses only
+`phase_average_2Hz.nc`; HF uses only `phase_average_5Hz.nc`. Stored frequency
+metadata, when present, must agree with the filename. Missing cases produce an
+error. All rows share dimensionless axes and one magma colorbar with limits
+from zero to the largest retained amplitude (override with `--vmin` and `--vmax`).
+The script reuses the harmonic plotter's loading, masking and composite drawing
+functions. Defaults are R2 > 0.90, minimum phase-bin coverage > 0.5, D = 1200,
+and exclusion of 1.625D. Use `--include-all-distances` or `--no-r2-filter` to
+disable those selections; `--exclude-distance 1.625 2.25` replaces the default
+distance exclusion. A CSV records selected files, frequencies, masks and limits.
+
+Add `--exclude-distance 1.625` to omit the 1.625D volume from the composite.
+Repeat this option to exclude several distances (values are in rotor diameters).
+
+Use `--harmonic-component v` for the v-amplitude map. Cells with R2 at or below
+the threshold, or nonfinite R2, are hidden. This filter combines with the
+phase-bin coverage mask below and is disabled when omitted. The threshold is
+shown in the plot title and saved in the CSV manifest; `visible_cells` counts
+cells remaining after all masks. The matching `u_harmonic_r2` or
+`v_harmonic_r2` dataset must exist; use the R2 update command above if needed.
+R2 measures the fit to phase-bin means, not confidence in the amplitude estimate.
+
 By default `--min-valid-fraction 0.5` masks every voxel whose weakest phase-bin
 valid fraction for the selected component is not above 0.5. Use
 `--min-valid-fraction 0` to disable this display mask, or pass another threshold
@@ -935,6 +985,20 @@ annular bins around the rotor axis in the vertical-lateral `y-z` plane:
 python scripts\plot_radial_wake_deficit.py "D:\outputs\test_mean_wake_results" --output-folder "D:\outputs\figures\figure1_radial_wake_deficit_001" --rotor-y 0 --rotor-z 0 --radial-bin-width 25 --invalid-samples zero-or-nan --contour-step 0.05 --contour-label-step 0.1
 ```
 
+By default, 10% of each coordinate span is discarded at both ends of x, y,
+and z before radial averaging. Use `--crop-fraction 0` to disable this.
+Source files are unchanged. Axes use `x/D` and `r/D`, with
+`--rotor-diameter 1200` by default (in coordinate units). Volume labels are
+omitted. Add `--exclude-1-625d` to discard the 1.625D volumes.
+CSV data includes `x_over_d` and `r_over_d`.
+Each invocation also writes `radial_wake_deficit_run.json` in the output folder
+(with a numeric suffix on subsequent runs). It records the command and working
+directory, all CLI values including defaults, processing assumptions, input paths
+and file size/modification times, resolved per-file `u_inf` and crop ranges,
+script hash and package versions, output paths, and completion/failure status.
+Input file contents are not hashed; size and modification time identify their
+recorded state.
+
 Pass the common parent folder to plot all discovered case groups and distances,
 for example `...\interpolation_x5_t2_t-x-y-z_N10`. You can also pass one
 distance folder such as `...\Static_1D`; in that case the script automatically
@@ -976,6 +1040,27 @@ As with the `z=0` composite plot, files are grouped by case and ordered by
 downstream distance. If downstream volumes overlap earlier volumes, overlapping
 downstream `x` columns are masked so upstream values are kept.
 
+To create a combined figure with a static deficit row followed by moving-minus-static
+rows sharing `x/D` and `r/D` axes, add `--combined`:
+
+```powershell
+python scripts\plot_radial_wake_deficit.py "D:\outputs\test_mean_wake_results" --output-folder "D:\outputs\figures\combined" --rotor-y 0 --rotor-z 0 --rotor-diameter 1200 --invalid-samples zero-or-nan --exclude-1-625d --combined
+```
+
+The static row uses `--cmap magma`; moving rows share `--difference-cmap RdBu_r`
+with symmetric limits around zero. Negative differences mean reduced deficit.
+Use `--difference-limit 0.1` to fix the range to [-0.1, 0.1]. Static limits use
+the finite minimum/maximum. Combined plots omit contours and volume labels.
+The reference case defaults to `--static-case Static`. Comparisons use matching
+downstream distance labels and identical radial bins, interpolating static values
+in x onto each moving grid without extrapolating or filling missing samples.
+Unmatched coverage remains blank; a moving case with no valid comparison fails.
+Each case uses its own stored `u_inf` unless `--u-inf` overrides all inputs.
+LF/HF labels default to math-mode St=0.6/1.5 from the reference figure; override
+with `--st-lf` and `--st-hf` for your experiment. These are display labels only.
+The combined CSV exports both deficits and the plotted difference, and the JSON
+run manifest records the comparison method, case order, labels, and color limits.
+
 ### Plot Integrated Wake Deficit
 
 To compare cases quantitatively with one value per downstream distance, average
@@ -999,6 +1084,51 @@ directly. It accepts the same discovery conveniences as the radial plotter:
 passing `...\Static_1D` automatically includes same-case sibling distances,
 `*_z0` folders are excluded by default, and existing output files receive
 suffixes such as `_001`.
+
+The integrated command now crops 10% of the physical coordinate span at both
+ends of **x, y and z** before reduction (`--crop-fraction 0.1`, default).
+Use `--crop-fraction 0` for the original uncropped reduction. The default
+`--edge-slices-to-drop` is now 0; a nonzero value trims extra x slices after
+cropping. `--exclude-1-625d` optionally excludes that distance for every case.
+
+To regenerate the all-x integrated plot from the current dataset with 10% cuts:
+
+```powershell
+python scripts\plot_integrated_wake_deficit.py "D:\binning64voxel50overlap\outputs\interpolation_x5_t2_t-x-y-z_N10" --output-folder "D:\binning64voxel50overlap\outputs\interpolation_x5_t2_t-x-y-z_N10\figures\integrated_crop10" --rotor-y 0 --rotor-z 0 --rotor-diameter 1200 --all-x-slices --min-valid-fraction 0.8 --min-plane-valid-fraction 0.8 --invalid-samples nan --crop-fraction 0.1 --edge-slices-to-drop 0
+```
+
+To integrate the existing radial deficit map, append `--averaging rotor-annular`
+and use a separate output folder, e.g. `figures\rotor_radial_bins_crop10`.
+This reuses the radial-map averaging function with the same crop, hub coordinates,
+validity filters and `--radial-bin-width` (default 25 in coordinate units).
+Each radial-bin deficit is weighted by `(r_outer/R)^2 - (r_inner/R)^2`,
+where `R=D/2`. The last annular area is clipped to R if needed; the existing
+bin mean is unchanged. Choose a bin width dividing R for an exact rotor boundary.
+
+**Every radial bin intersecting `0 <= r < R` must contain at least one valid
+voxel and have a finite mean.** If any required bin is missing, the entire x
+point is excluded from the plotted averages. No partial-area normalization is
+used. The CSV retains rejected points as NaN for auditing, with
+`required_radial_bins`, `valid_radial_bins`, and `rotor_area_fraction`.
+Neither `--min-plane-valid-fraction` nor `--min-rotor-area-fraction` adds a
+coverage filter in this mode; all required radial bins must be populated.
+
+The previous single hub-to-tip profile method is available explicitly as
+`--averaging rotor-profile`, with `--rotor-side upper` (default) or `lower`.
+It uses the nearest retained z plane to `--rotor-z`, annular-area weights for
+the profile samples, and `--min-rotor-area-fraction` (default 1) to control
+profile coverage. Both rotor modes reject `--z-plane`.
+`--quantity velocity` plots normalized rotor velocity as in the paper;
+the default `--quantity deficit` plots its complement. Both are exported to CSV.
+
+Each output has a matching `*_run.json` with the CLI defaults and explicit
+values, resolved crop ranges, per-file free-stream velocity, input file metadata,
+script hash, assumptions, and output paths. Numbered output names preserve
+previous runs. Figures show unconnected scatter points without a title. Static appears first
+in black, followed by Surge LF/HF and Pitch LF/HF, with math-mode St labels
+controlled by `--st-lf` (0.6) and `--st-hf` (1.5). Axes use `x/D` and
+`<delta>_rotor`, the rotor-area mean of the same normalized deficit delta used
+in the combined radial map.
 
 ### Plot Plane Wake-Deficit Profiles
 
@@ -1024,6 +1154,24 @@ coordinate, wake deficit, validity flag, selected plane, and selected `x`.
 `NaN` and infinite mean values are excluded by default. Use
 `--invalid-samples zero-or-nan` for products where old exact-zero holes should
 also be removed.
+
+Use `--two-planes --exclude-1-625d` for a 2-row by 4-column figure with
+two samples per retained volume (1D, 2.25D, 3.5D and 4.75D), at one-third
+and two-thirds of its full physical x span. Panels are sorted by sampled x/D
+left to right, continuing on the second row. Titles display x/D to two decimal
+places, using the Static sample coordinate (first available case if absent). The nearest
+stored x coordinate is selected and both requested and actual coordinates
+are recorded in the CSV. This option does not crop the volume and cannot be
+combined with `--x-value`. Without it, the single center-profile mode remains.
+
+```powershell
+python scripts\plot_plane_wake_deficit_profiles.py "D:\binning64voxel50overlap\outputs\interpolation_x5_t2_t-x-y-z_N10" --output-folder "D:\binning64voxel50overlap\outputs\interpolation_x5_t2_t-x-y-z_N10\figures\plane_profiles_thirds" --plane-axis z --plane-value 0 --rotor-y 0 --rotor-diameter 1200 --invalid-samples zero-or-nan --two-planes --exclude-1-625d
+```
+
+Profile colors match the rotor-averaged plot: Static black first, Surge LF/HF
+blue/pink, Pitch LF/HF green/orange. Legends use math-mode St (override with
+`--st-lf` and `--st-hf`), and the deficit axis is delta. A JSON run manifest
+records the CLI options and sampling assumptions alongside the profile CSVs.
 
 ### Compute Turbulent Kinetic Energy
 
@@ -1460,6 +1608,82 @@ denominator. Integration includes bin centres at both boundaries, so adjacent
 bands can share a bin. The comparison does not itself enforce common support;
 choose matching processing runs. See [the spectra guide](docs/pod_spectra_workflow.md)
 for estimators, output columns, and interpretation.
+
+## Flow–Static TKE Slab Comparison
+
+Use the existing `--tke` command (above) to create `tke.nc` beside each case's
+`mean.nc`, matching its missing-sample policy. For the interpolated files with
+vector masking and NaN missing values, for example:
+
+```powershell
+python main.py "path/to/Flow_1D/interpolated_velocity.nc" --tke --mean-file "path/to/Flow_1D/mean.nc" --zero-mask vector --invalid-samples nan --chunk-size 250 --output "path/to/Flow_1D/tke.nc"
+python scripts/compare_slab_tke.py --flow-root "D:\binning64voxel50overlap\outputs_flow" --static-root "D:\binning64voxel50overlap\outputs\interpolation_x5_t2_t-x-y-z_N10" --output-folder outputs/figures/flow_static_tke
+```
+
+The comparison requires matching `Flow_<station>D/tke.nc` and
+`Static_<station>D/tke.nc` files. It saves PNG/PDF plots, a CSV and a manifest
+in a new output folder (SVG is also saved for editing). A single panel shows
+Static contributions `0.5*mean(u_prime^2)`, `0.5*mean(v_prime^2)`,
+`0.5*mean(w_prime^2)` in m²/s² on the left axis (solid lines), with
+`100 * Flow_component / Static_component` on the right axis (dashed lines).
+Total TKE is not plotted. Blue circles denote u, vermilion squares v, and
+green triangles w; open markers distinguish percentages. Vector PDF/SVG and
+300 dpi PNG are saved. Undefined ratios (Static energy <= 0) are left missing.
+
+For this and subsequent TKE comparisons, defaults exclude the **1.625D volume**
+and the **first and last 0.1D slab of every remaining volume**. This is geometric
+edge trimming, performed before checking whether the bins contain valid voxels.
+`--exclude-stations` (default 1.625) and `--edge-slabs` (default 1 per end) expose
+these selections. The CSV contains only the retained slabs; the manifest records
+the exclusions and plotting conventions.
+
+Defaults are `--slab-width-d 0.1`, `--rotor-diameter 1200` in coordinate units,
+and `--min-valid-fraction 0.8` (strictly greater than). Spatial averages use
+equal voxel weights and shared support across both cases and all components.
+The cropped Flow grid is the reference; differing grids are aligned linearly
+without extrapolation. There is no wake-deficit mask. Slabs are anchored at
+x/D=0, edge slabs are removed as above, and station segments remain separate.
+The CSV records retained/available voxels and sampled x extents. Interpolated
+samples are included when present in the TKE input. The difference measures
+excess fluctuation energy, not a turbine energy-production budget.
+
+## Flow–Static POD Mode Comparison Panels
+
+Compare the first five modes at 1D, 3.5D and 4.75D using existing common-support
+PODs and saved Welch spectra only:
+
+```powershell
+python scripts/compare_flow_static_modes.py --flow-root "D:\binning64voxel50overlap\outputs_flow" --static-root "D:\binning64voxel50overlap\outputs\interpolation_x5_t2_t-x-y-z_N10" --output outputs/figures/flow_static_mode_comparison
+```
+
+Use a new output directory. Defaults read `pod_common_valid80_modes100/pod.h5`
+and its `modal_spectra_common100/modal_spectra.h5`; override with `--pod-folder`
+and `--spectra-folder`. `--stations 1 3.5 4.75` selects the volumes. The script
+requires identical coordinates, support and weights within each Flow–Static pair.
+It never reads raw velocity files or recomputes POD or spectra.
+
+Open `index.html` to browse eight panels, or `flow_static_mode_panels.pdf` for
+all pages. Individual PNG/PDF files include a spatial/spectral similarity
+overview, a 5-by-3 frequency panel, and first-five-mode x-y and y-z panels at
+each station with u/v/w shown side by side for both cases. Spatial fields share
+a symmetric color scale within each page; gray denotes excluded support.
+Display signs are fixed without changing mode ranks, and their choices and slice
+coordinates are recorded in `manifest.json`. The x-y slice is nearest z=0 with
+support; the y-z slice is nearest the interior streamwise midpoint with support.
+
+Spatial comparisons omit one 0.1D bin from each end (`--edge-slabs 1`,
+`--slab-width-d 0.1`, diameter 1200 coordinate units via `--diameter`). Saved
+spectra and energy fractions still describe the original POD volumes. Spectral
+curves are normalized over their full frequency range; `--max-hz 20` limits only
+the display. Spectral overlap is the integral of the minimum of unit-area PSDs
+over the shared saved frequency range, not cross-record coherence.
+
+`best_matches.csv`, `report.md`, and `similarity_matrices.npz` compare the leading
+five Flow modes against both the first five and all saved Static modes. Spatial
+similarity is the absolute weighted vector-field cosine on the interior support;
+it is sign invariant. Matches are independent, not a one-to-one assignment, and
+similarity alone does not establish a shared physical mechanism. Modes with
+similar energies can mix within their subspace; saved higher modes are approximate.
 
 ## Mean Slab Velocities And Wake Geometry
 

@@ -126,3 +126,30 @@ def test_plot_plane_wake_deficit_profiles_refuses_existing_output_folder(tmp_pat
 
     assert result.returncode != 0
     assert "Refusing to use existing output folder" in (result.stdout + result.stderr)
+
+
+def test_two_planes_excludes_distance_and_records_sampling(tmp_path):
+    import csv, json
+    root = tmp_path / "means"
+    for case in ("Static", "SurgeLF"):
+        for distance in (1, 1.625, 2.25, 3.5, 4.75):
+            u = np.broadcast_to(np.array([1., 2., 3., 4.]), (2, 2, 4))
+            _write_mean(root / f"{case}_{distance:g}D" / "mean.nc", f"{case}_{distance:g}D",
+                        [10., 13., 16., 19.], [0., 1.], [0., 1.], u)
+    output = tmp_path / "plots"
+    subprocess.run([sys.executable, "scripts/plot_plane_wake_deficit_profiles.py", str(root),
+                    "--output-folder", str(output), "--rotor-y", "0", "--two-planes",
+                    "--exclude-1-625d"], check=True, capture_output=True, text=True)
+    with (output / "plane_z0_wake_deficit_profiles.csv").open() as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == 16
+    assert {row["distance_label"] for row in rows} == {"1D", "2.25D", "3.5D", "4.75D"}
+    for row in rows:
+        expected = 13 if float(row["x_fraction"]) < 0.5 else 16
+        assert float(row["x_used"]) == float(row["x_requested"]) == expected
+    with (output / "plane_z0_wake_deficit_profiles_data.csv").open() as stream:
+        data = list(csv.DictReader(stream))
+    for row in data:
+        assert float(row["wake_deficit"]) == (0.5 if float(row["x_fraction"]) < 0.5 else 0.25)
+    run = json.loads((output / "plane_z0_wake_deficit_profiles_run.json").read_text())
+    assert run["options"]["two_planes"] is True

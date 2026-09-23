@@ -6,6 +6,7 @@ import sys
 
 import h5py
 import numpy as np
+import pytest
 
 
 def _write_phase_average(path):
@@ -28,8 +29,9 @@ def _write_phase_average(path):
             h5.create_dataset(f"{component}_harmonic_b", data=np.full(zyx_shape, -3.0))
 
 
-def test_add_harmonic_r2_to_phase_average_files_writes_datasets(tmp_path):
-    phase_average = tmp_path / "case" / "phase_average.nc"
+@pytest.mark.parametrize("filename", ["phase_average.nc", "phase_average_2Hz.nc", "phase_average_5Hz.nc"])
+def test_add_harmonic_r2_to_phase_average_files_writes_datasets(tmp_path, filename):
+    phase_average = tmp_path / "case" / filename
     _write_phase_average(phase_average)
 
     subprocess.run(

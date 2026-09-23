@@ -33,6 +33,32 @@ from scripts.plot_plane_wake_deficit_profiles import _case_style
 from scripts.plot_radial_wake_deficit import _infer_u_inf
 
 DEFAULT_INPUT = Path(r"D:\binning64voxel50overlap\outputs\interpolation_x5_t2_t-x-y-z_N10")
+CASE_FREQUENCIES = {"PitchHF": 5.0, "SurgeHF": 5.0, "PitchLF": 2.0, "SurgeLF": 2.0}
+
+
+def select_case_frequency_files(files):
+    """Select the forcing-frequency average per volume using saved metadata.
+
+    Never relabel a 2 Hz average as 5 Hz: the phase binning must already
+    have been performed at the requested frequency.
+    """
+    groups = {}
+    for path in files:
+        with h5py.File(path, "r") as f:
+            case, _, _ = parse_case_distance(str(f.attrs.get("label", path.parent.name)))
+            frequency = float(f.attrs.get("frequency_hz", np.nan))
+        groups.setdefault((path.parent, case), []).append((path, frequency))
+    selected = []
+    for (folder, case), entries in groups.items():
+        expected = CASE_FREQUENCIES.get(case)
+        matches = [path for path, frequency in entries
+                   if expected is None or np.isclose(frequency, expected)]
+        if len(matches) != 1:
+            raise ValueError(f"{folder}: expected one phase average for {case} at "
+                             f"{expected} Hz; found {len(matches)}. Supply the correctly "
+                             "phase-binned file and remove duplicate averages.")
+        selected.extend(matches)
+    return sorted(selected)
 
 
 def is_1p625d_case(path: Path) -> bool:
@@ -185,17 +211,15 @@ def plot_results(results, output, locations, bounds, min_harmonic_r2, sector=Non
                         values = values - np.mean(values)
                     ax.plot(np.r_[degrees[-1]-360, degrees, degrees[0]+360],
                             np.r_[values[-1], values, values[0]], style, color=colors[case], linewidth=1.5,
-                            label=f'{case} ({r["x"][i]:.3f}D)' if key != "cz" else None)
+                            label=case if key != "cz" else None)
             ax.set(xlim=(0, 360), xticks=[0, 90, 180, 270, 360],
                    ylabel=r"$\Delta c/D$" if centroid else r"$D_m(x,\phi)$",
-                   title=f"Selected x/D = {target:g} (actual positions in legend)")
+                   title=fr"$x/D = {target:g}$")
             ax.grid(alpha=.2)
-            if ax.lines:
-                ax.legend(fontsize=7, ncol=2)
-            else:
+            if not ax.lines:
                 ax.text(.5, .5, f"No planes pass R² > {min_harmonic_r2:g}", transform=ax.transAxes, ha="center")
             if row == len(locations)-1:
-                ax.set_xlabel(r"Saved phase $\phi$ [degrees]")
+                ax.set_xlabel(r"Wake phase $\phi$ [degrees]")
         for case in cases:
             for n, r in enumerate(sorted([r for r in results if r["case"] == case], key=lambda r: r["x"][0])):
                 for key, style in ([("ay", "-"), ("az", "--")] if centroid else [("amplitude", "-")]):
@@ -203,15 +227,9 @@ def plot_results(results, output, locations, bounds, min_harmonic_r2, sector=Non
                     right.plot(r["x"], visible, style, color=colors[case], linewidth=1.7,
                                label=case if n == 0 and key != "az" else None)
         right.set(xlabel=r"$x/D$", ylabel=r"$A_c/D$" if centroid else r"$A_D$", ylim=(0, None),
-                  title=fr"First-harmonic semi-amplitude ($R^2 > {min_harmonic_r2:g}$)")
+                  title="Wake centroid pulsing" if centroid else "Wake deficit pulsing")
         right.grid(alpha=.2)
         right.legend()
-        region = "circular sector" if sector else "measured window"
-        title = "Observed positive-deficit centroid (solid: vertical y; dashed: lateral z)" if centroid else f"Wake deficit pulsing — area mean over the {region}"
-        frequencies = ", ".join(f"{v:g}" for v in sorted({r["frequency"] for r in results}))
-        geometry = (f"window y=[{bounds[0]:.1f}, {bounds[1]:.1f}], z=[{bounds[2]:.1f}, {bounds[3]:.1f}]"
-                    if sector is None else f'sector centre (y,z)=({sector["axis_y"]:g},{sector["axis_z"]:g}), R={sector["radius"]:g}, angles {sector["angles"][0]:g} to {sector["angles"][1]:g} deg from +y')
-        fig.suptitle(title + f"\nSaved phase averaging: {frequencies} Hz; {geometry}; displayed only for $R^2 > {min_harmonic_r2:g}$", fontsize=11)
         name = "wake_centroid_pulsing" if centroid else "wake_deficit_pulsing"
         for extension in ("png", "pdf"):
             fig.savefig(output / f"{name}.{extension}", dpi=200)
@@ -283,6 +301,10 @@ def main():
         files = [p for p in files if not is_1p625d_case(p)]
     if not files:
         parser.error(f"No phase_average.nc files found in {args.input}")
+    try:
+        files = select_case_frequency_files(files)
+    except ValueError as exc:
+        parser.error(str(exc))
     extents = []
     for path in files:
         with h5py.File(path) as f:
@@ -306,6 +328,8 @@ def main():
     settings = {key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items()}
     settings["bounds"] = [float(v) for v in bounds] if sector is None else None
     settings["sector"] = sector
+    settings["case_frequencies_hz"] = CASE_FREQUENCIES
+    settings["source_files"] = [str(path) for path in files]
     settings["definition"] = "Area mean of signed deficit on support fixed across phases at each x; support may differ between x and cases. Centroid uses positive deficit in the selected region. Sector coverage is relative to the full geometric sector, including unmeasured area; boundary cell areas use 16x16 midpoint quadrature."
     (args.output_folder / "calculation_settings.json").write_text(json.dumps(settings, indent=2), encoding="utf-8")
     write_csvs(results, args.output_folder)

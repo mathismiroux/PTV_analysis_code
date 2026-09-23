@@ -88,6 +88,7 @@ def test_plot_integrated_wake_deficit_writes_plot_and_csv(tmp_path):
         [
             sys.executable,
             "scripts/plot_integrated_wake_deficit.py",
+            "--crop-fraction", "0",
             str(mean_root),
             "--output-folder",
             str(output),
@@ -107,3 +108,107 @@ def test_plot_integrated_wake_deficit_writes_plot_and_csv(tmp_path):
     assert "Static_1D" in text
     assert "SurgeLF_1D" in text
     assert "SurgeLF_1D_z0" not in text
+
+
+def test_annular_weighting_matches_paper_and_checks_coverage():
+    from scripts.plot_integrated_wake_deficit import reduce_cross_plane
+    # Outer samples r=1 and r=2 have annular weights pi and 3*pi.
+    deficit = np.array([[0.9, 0.2, 0.6]])
+    kwargs = dict(y=np.array([0., 1., 2.]), z=np.array([0.]), axis_y=0., axis_z=0.,
+                  integration_radius=2., z_plane=None, averaging="rotor-profile",
+                  rotor_side="upper", min_rotor_area_fraction=1.)
+    result = reduce_cross_plane(deficit, np.ones_like(deficit, dtype=bool), **kwargs)
+    assert np.isclose(result[0], 0.5)
+    assert result[4] == 1
+    valid = np.array([[True, True, False]])
+    assert np.isnan(reduce_cross_plane(deficit, valid, **kwargs)[0])
+    kwargs["min_rotor_area_fraction"] = 0.25
+    partial = reduce_cross_plane(deficit, valid, **kwargs)
+    assert np.isclose(partial[0], 0.2)
+    assert partial[4] == 0.25
+
+
+def test_integrated_crop_before_reduction(tmp_path):
+    from scripts.plot_integrated_wake_deficit import integrated_wake_deficit_slices
+    path = tmp_path / "Static_1D" / "mean.nc"
+    u = np.zeros((11, 11, 11))
+    u[1:-1, 1:-1, 1:-1] = 3.
+    _write_mean(path, "Static_1D", np.arange(11), np.arange(11), np.arange(11), u)
+    values = integrated_wake_deficit_slices(
+        path, axis_y=5, axis_z=5, integration_radius=None, invalid_samples="nan",
+        require_all_components=False, min_valid_fraction=0, u_inf=None,
+        rotor_diameter=10, min_plane_valid_fraction=0, edge_slices_to_drop=0,
+        z_plane=None, crop_fraction=0.1)
+    assert len(values) == 9
+    assert [v.x_used for v in values] == list(range(1, 10))
+    assert all(v.wake_deficit == 0.25 and v.valid_points == 81 for v in values)
+
+
+def test_rotor_cli_writes_manifest_and_velocity(tmp_path):
+    import json, csv
+    path = tmp_path / "Static_1D" / "mean.nc"
+    _write_mean(path, "Static_1D", np.arange(11), np.arange(11), np.arange(11),
+                np.full((11, 11, 11), 3.))
+    output = tmp_path / "figures"
+    subprocess.run([sys.executable, "scripts/plot_integrated_wake_deficit.py", str(path),
+                    "--output-folder", str(output), "--rotor-y", "5", "--rotor-z", "5",
+                    "--rotor-diameter", "8", "--all-x-slices", "--averaging", "rotor-annular",
+                    "--radial-bin-width", "1", "--quantity", "velocity"], check=True, capture_output=True, text=True)
+    manifest = json.loads((output / "integrated_wake_deficit_run.json").read_text())
+    assert manifest["options"]["crop_fraction"] == 0.1
+    assert manifest["options"]["averaging"] == "rotor-annular"
+    with (output / "integrated_wake_deficit.csv").open() as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == 9
+    assert all(float(row["normalized_velocity"]) == 0.75 for row in rows)
+    assert all(float(row["rotor_area_fraction"]) == 1 for row in rows)
+
+
+def test_rotor_lower_profile_interpolates_tip_without_extrapolating():
+    from scripts.plot_integrated_wake_deficit import reduce_cross_plane
+    kwargs = dict(y=np.array([-3., -1., 0., 1.]), z=np.array([0.]), axis_y=0., axis_z=0.,
+                  integration_radius=2., z_plane=None, averaging="rotor-profile",
+                  rotor_side="lower", min_rotor_area_fraction=1.)
+    deficit = np.array([[0.8, 0.2, 0.1, 0.9]])
+    result = reduce_cross_plane(deficit, np.ones_like(deficit, dtype=bool), **kwargs)
+    # Interpolated tip is 0.5; weights for r=1,2 are 1:3.
+    assert np.isclose(result[0], (0.2 + 3 * 0.5) / 4)
+    kwargs["integration_radius"] = 4.
+    result = reduce_cross_plane(deficit, np.ones_like(deficit, dtype=bool), **kwargs)
+    assert np.isnan(result[0])
+    assert np.isclose(result[4], 9 / 16)
+
+
+def test_radial_bin_integration_requires_every_bin():
+    from scripts.plot_radial_wake_deficit import RadialWakeVolume
+    from scripts.plot_integrated_wake_deficit import integrate_radial_bins
+    from pathlib import Path
+    volume = RadialWakeVolume("Static", "1D", 1, "Static_1D", Path("mean.nc"),
+                              np.array([1., 2., 3.]), np.array([0.5, 1.5]),
+                              np.array([[0.2, np.nan, 0.2], [0.6, 0.6, 0.6]]),
+                              np.array([[1, 0, 1], [1, 1, 0]]))
+    means, fractions, bins, counts, required = integrate_radial_bins(volume, 2., 1.)
+    np.testing.assert_allclose(means, [0.5, np.nan, np.nan], equal_nan=True)
+    assert required == 2
+    np.testing.assert_array_equal(bins, [2, 1, 1])
+    # A radial extent shorter than the rotor radius rejects all x positions.
+    assert np.isnan(integrate_radial_bins(volume, 3., 1.)[0]).all()
+    # Partial last annulus uses its clipped area, not the squared centre radius.
+    assert np.isclose(integrate_radial_bins(volume, 1.5, 1.)[0][0],
+                      (0.2 + 1.25 * 0.6) / 2.25)
+
+
+def test_rotor_annular_uses_volume_even_when_central_profile_is_missing(tmp_path):
+    from scripts.plot_integrated_wake_deficit import integrated_wake_deficit_slices
+    path = tmp_path / "Static_1D" / "mean.nc"
+    u = np.full((11, 11, 11), 3.)
+    u[5, :, :] = np.nan
+    _write_mean(path, "Static_1D", np.arange(11), np.arange(-5, 6), np.arange(-5, 6), u)
+    values = integrated_wake_deficit_slices(
+        path, axis_y=0, axis_z=0, integration_radius=4.5, invalid_samples="nan",
+        require_all_components=False, min_valid_fraction=0, u_inf=None,
+        rotor_diameter=9, min_plane_valid_fraction=1, edge_slices_to_drop=0,
+        z_plane=None, crop_fraction=0.1, averaging="rotor-annular", radial_bin_width=1.5)
+    assert len(values) == 9
+    assert all(np.isclose(v.wake_deficit, 0.25) for v in values)
+    assert all(v.valid_radial_bins == v.required_radial_bins == 3 for v in values)

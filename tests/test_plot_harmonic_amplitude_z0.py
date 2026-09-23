@@ -6,6 +6,39 @@ import sys
 
 import h5py
 import numpy as np
+import pytest
+
+
+def test_composite_axes_include_all_volumes_without_outlines(tmp_path, monkeypatch):
+    from scripts import plot_harmonic_amplitude_z0 as plotter
+
+    planes = []
+    for distance, x, y in [(1, [1200, 1800], [-600, 600]),
+                           (4.75, [5700, 6300], [-300, 300])]:
+        path = tmp_path / f"SurgeLF_{distance}D" / "phase_average.nc"
+        _write_phase_average(path, f"SurgeLF_{distance}D", 0.5)
+        with h5py.File(path, "r+") as h5:
+            h5["x"][:] = x
+            h5["y"][:] = y
+        planes.append(plotter.load_harmonic_plane(path, "z", 0, "u", "amplitude", 0.5))
+
+    captured = {}
+    def capture_figure(fig, *args, **kwargs):
+        captured["axes"] = fig.axes[0]
+
+    monkeypatch.setattr(plotter.plt.Figure, "savefig", capture_figure)
+    plotter.plot_harmonic_composite(
+        planes, "u", "amplitude", 0, tmp_path / "composite.png",
+        "magma", 0, 1, None, 100, rotor_diameter=1200,
+    )
+    ax = captured["axes"]
+    np.testing.assert_allclose(ax.get_xlim(), [1, 5.25])
+    np.testing.assert_allclose(ax.get_ylim(), [-0.5, 0.5])
+    assert len(ax.images) == 2
+    assert not ax.lines
+    assert not ax.texts
+    assert ax.get_xlabel() == "$x/D$"
+    assert ax.get_ylabel() == "$y/D$"
 
 
 def _write_phase_average(path, label, amplitude, motion_type="", sparse_cell=False):
@@ -354,3 +387,77 @@ def test_plot_harmonic_amplitude_z0_can_plot_r2(tmp_path):
     assert row["harmonic_quantity"] == "r2"
     assert row["color_vmin"] == "0.0"
     assert row["color_vmax"] == "1.0"
+
+
+@pytest.mark.parametrize("single", [False, True])
+def test_amplitude_r2_filter_strict_threshold_and_coverage(tmp_path, single):
+    path = tmp_path / "SurgeLF_1D" / "phase_average.nc"
+    _write_phase_average(path, "SurgeLF_1D", 0.5, sparse_cell=True)
+    with h5py.File(path, "r+") as h5:
+        # One accepted cell; high R2 cannot override insufficient coverage.
+        h5["v_harmonic_r2"][0] = [[0.95, 0.99], [0.90, np.nan]]
+    output = tmp_path / "filtered.png"
+    subprocess.run([
+        sys.executable, "scripts/plot_harmonic_amplitude_z0.py",
+        str(path if single else tmp_path), "--harmonic-component", "v",
+        "--min-r2", "0.90", "--output", str(output),
+    ], check=True, capture_output=True, text=True)
+    assert output.exists()
+    with output.with_suffix(".csv").open(newline="", encoding="utf-8") as fh:
+        row = next(csv.DictReader(fh))
+    assert row["visible_cells"] == "1"
+    assert row["min_r2"] == "0.9"
+
+
+def test_exclude_distance_before_r2_filter(tmp_path):
+    for distance in (1, 1.625, 2.25):
+        path = tmp_path / f"SurgeLF_{distance}D" / "phase_average.nc"
+        _write_phase_average(path, f"SurgeLF_{distance}D", 0.5)
+        if distance == 1.625:
+            with h5py.File(path, "r+") as h5:
+                del h5["u_harmonic_r2"]
+    output = tmp_path / "filtered.png"
+    subprocess.run([
+        sys.executable, "scripts/plot_harmonic_amplitude_z0.py", str(tmp_path),
+        "--exclude-distance", "1.625", "--min-r2", "0.7",
+        "--output", str(output),
+    ], check=True, capture_output=True, text=True)
+    with output.with_suffix(".csv").open(newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    assert [row["distance_label"] for row in rows] == ["1D", "2.25D"]
+
+
+def test_frequency_suffixed_discovery_and_selection(tmp_path):
+    for frequency in (2, 5):
+        path = tmp_path / f"frequency{frequency}" / "phase_average.nc"
+        _write_phase_average(path, "SurgeLF_1D", 0.5)
+        path.rename(path.with_name(f"phase_average_{frequency}Hz.nc"))
+    output = tmp_path / "filtered.png"
+    command = [
+        sys.executable, "scripts/plot_harmonic_amplitude_z0.py", str(tmp_path),
+        "--min-r2", "0.7", "--exclude-distance", "1.625",
+        "--output", str(output),
+    ]
+    result = subprocess.run(command, capture_output=True, text=True)
+    assert result.returncode != 0
+    assert "--frequency-hz" in result.stderr
+    subprocess.run(command + ["--frequency-hz", "2"],
+                   check=True, capture_output=True, text=True)
+    with output.with_suffix(".csv").open(newline="", encoding="utf-8") as fh:
+        rows = list(csv.DictReader(fh))
+    assert len(rows) == 1
+    assert rows[0]["source_file"].endswith("phase_average_2Hz.nc")
+    assert rows[0]["filename_frequency_hz"] == "2.0"
+
+
+def test_r2_filter_missing_dataset_reports_remedy(tmp_path):
+    path = tmp_path / "SurgeLF_1D" / "phase_average.nc"
+    _write_phase_average(path, "SurgeLF_1D", 0.5)
+    with h5py.File(path, "r+") as h5:
+        del h5["u_harmonic_r2"]
+    result = subprocess.run([
+        sys.executable, "scripts/plot_harmonic_amplitude_z0.py", str(path),
+        "--min-r2", "0.90",
+    ], capture_output=True, text=True)
+    assert result.returncode != 0
+    assert "add_harmonic_r2_to_phase_average_files.py" in result.stderr

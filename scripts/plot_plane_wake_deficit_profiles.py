@@ -2,6 +2,9 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
+import subprocess
+from datetime import datetime, timezone
 from dataclasses import dataclass
 from math import ceil
 from pathlib import Path
@@ -15,6 +18,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.plot_integrated_wake_deficit import case_order
+from scripts.plot_radial_wake_deficit import combined_case_label
 
 from ptv_flow.validity import INVALID_SAMPLE_MODES, valid_component_samples
 from scripts.plot_mean_wake_z0 import (
@@ -40,6 +46,8 @@ class PlaneWakeProfile:
     profile_coordinate_over_d: np.ndarray
     wake_deficit: np.ndarray
     valid: np.ndarray
+    x_fraction: float | None = None
+    x_requested: float | None = None
 
 
 def _infer_u_inf(h5: h5py.File, explicit_u_inf: float | None) -> float:
@@ -84,11 +92,19 @@ def load_plane_wake_profile(
     invalid_samples: str,
     u_inf: float | None,
     x_value: float | None = None,
+    x_fraction: float | None = None,
 ) -> PlaneWakeProfile:
     with h5py.File(path, "r") as h5:
         label = str(h5.attrs.get("label", path.parent.name))
         case_key, distance_label, distance_value = parse_case_distance(label)
         free_stream = _infer_u_inf(h5, u_inf)
+        if x_fraction is not None:
+            if x_value is not None:
+                raise ValueError("Use x_value or x_fraction, not both")
+            if not 0 <= x_fraction <= 1:
+                raise ValueError("x_fraction must be in [0, 1]")
+            x = h5["x"][:]
+            x_value = float(x.min()) + x_fraction * float(x.max() - x.min())
         coordinate, u_profile, plane_used, x_used = _profile_from_plane(
             h5,
             plane_axis=plane_axis,
@@ -114,6 +130,8 @@ def load_plane_wake_profile(
         profile_coordinate_over_d=coordinate_over_d,
         wake_deficit=wake_deficit,
         valid=valid,
+        x_fraction=x_fraction,
+        x_requested=x_value,
     )
 
 
@@ -124,7 +142,7 @@ def group_profiles_by_distance(
     for profile in profiles:
         groups.setdefault(profile.distance_label, []).append(profile)
     return {
-        key: sorted(items, key=lambda item: (item.case_key, item.source_label))
+        key: sorted(items, key=lambda item: (case_order(item.case_key), item.source_label))
         for key, items in sorted(
             groups.items(),
             key=lambda item: (
@@ -138,6 +156,7 @@ def group_profiles_by_distance(
 
 
 def _case_style(case_key: str, index: int) -> dict[str, object]:
+    index = case_order(case_key)[0] if case_order(case_key)[0] < 5 else index
     colors = [
         "black",
         "#2f6bff",
@@ -162,9 +181,12 @@ def plot_profile_grid(
     axis_coordinate: float,
     rotor_diameter: float,
     invalid_samples: str,
+    two_planes: bool = False,
+    st_lf: float = 0.6,
+    st_hf: float = 1.5,
 ) -> Path:
     distance_groups = group_profiles_by_distance(profiles)
-    case_keys = sorted({profile.case_key for profile in profiles})
+    case_keys = sorted({profile.case_key for profile in profiles}, key=case_order)
     style_by_case = {
         case_key: _case_style(case_key, index) for index, case_key in enumerate(case_keys)
     }
@@ -182,9 +204,19 @@ def plot_profile_grid(
     xmin -= margin
     xmax += margin
 
-    panel_count = len(distance_groups)
-    columns = min(4, panel_count)
-    rows = ceil(panel_count / columns)
+    if two_planes:
+        columns = len(distance_groups)
+        rows = 2
+        panels = [(distance, [p for p in items if p.x_fraction == fraction], fraction)
+                  for fraction in (1 / 3, 2 / 3) for distance, items in distance_groups.items()]
+    else:
+        columns = min(4, len(distance_groups))
+        rows = ceil(len(distance_groups) / columns)
+        panels = [(distance, items, None) for distance, items in distance_groups.items()]
+    # Static is first within each panel; use its sampled x for the shared label.
+    # If static is absent, use the first available case and retain per-case x in CSV.
+    panels.sort(key=lambda panel: panel[1][0].x_used / rotor_diameter)
+    panel_count = len(panels)
     fig, axes = plt.subplots(
         rows,
         columns,
@@ -197,12 +229,13 @@ def plot_profile_grid(
     data_rows = []
     manifest_rows = []
 
-    for ax, (distance_label, items) in zip(axes_array, distance_groups.items()):
+    for panel_index, (ax, (distance_label, items, fraction)) in enumerate(zip(axes_array, panels)):
+        panel_x_over_d = items[0].x_used / rotor_diameter
         for profile in items:
             ax.plot(
                 profile.wake_deficit,
                 profile.profile_coordinate_over_d,
-                label=profile.case_key,
+                label=combined_case_label(profile.case_key, st_lf, st_hf).replace("\n", ", "),
                 **style_by_case[profile.case_key],
             )
             manifest_rows.append(
@@ -210,10 +243,15 @@ def plot_profile_grid(
                     "case_key": profile.case_key,
                     "source_label": profile.source_label,
                     "distance_label": profile.distance_label,
+                    "panel_index": panel_index,
+                    "panel_x_over_d": panel_x_over_d,
+                    "x_over_d": profile.x_used / rotor_diameter,
                     "plane_axis": profile.plane_axis,
                     "plane_requested": profile.plane_requested,
                     "plane_used": profile.plane_used,
                     "x_used": profile.x_used,
+                    "x_fraction": profile.x_fraction,
+                    "x_requested": profile.x_requested,
                     "axis_coordinate": axis_coordinate,
                     "rotor_diameter": rotor_diameter,
                     "invalid_samples": invalid_samples,
@@ -238,12 +276,14 @@ def plot_profile_grid(
                         "valid": bool(valid),
                         "plane_used": profile.plane_used,
                         "x_used": profile.x_used,
+                    "x_fraction": profile.x_fraction,
+                    "x_requested": profile.x_requested,
                     }
                 )
         ax.axhline(0.0, color="0.45", linestyle="--", linewidth=0.8, zorder=0)
         ax.axvline(0.0, color="0.45", linestyle=":", linewidth=0.8, zorder=0)
         ax.grid(True, color="0.75", linewidth=0.55, alpha=0.75)
-        ax.set_title(distance_label)
+        ax.set_title(rf"$x/D={panel_x_over_d:.2f}$")
         ax.set_xlim(xmin, xmax)
 
     for ax in axes_array[panel_count:]:
@@ -251,11 +291,16 @@ def plot_profile_grid(
 
     label_axis = "y" if plane_axis == "z" else "z"
     for ax in axes_array[:panel_count]:
-        ax.set_xlabel(r"$(U_\infty-\overline{u})/U_\infty$")
+        ax.set_xlabel(r"$\delta$")
     for ax in axes_array[::columns]:
-        ax.set_ylabel(f"({label_axis} - {label_axis}_rotor) / D")
+        ax.set_ylabel(r"$z/D$")
 
-    handles, labels = axes_array[0].get_legend_handles_labels()
+    legend_items = {}
+    for ax in axes_array[:panel_count]:
+        panel_handles, panel_labels = ax.get_legend_handles_labels()
+        legend_items.update(zip(panel_labels, panel_handles))
+    labels = [combined_case_label(key, st_lf, st_hf).replace("\n", ", ") for key in case_keys]
+    handles = [legend_items[label] for label in labels]
     if handles:
         fig.legend(
             handles,
@@ -263,7 +308,7 @@ def plot_profile_grid(
             loc="lower center",
             ncol=min(len(labels), 5),
             frameon=True,
-            bbox_to_anchor=(0.5, -0.02),
+            bbox_to_anchor=(0.5, -0.08),
         )
     output = output_folder / f"plane_{plane_axis}{plane_value:g}_wake_deficit_profiles.png"
     fig.savefig(output, dpi=220, bbox_inches="tight")
@@ -358,6 +403,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="free-stream velocity; default reads u_inf from each mean.nc",
     )
+    parser.add_argument("--two-planes", action="store_true",
+                        help="sample x_min+(x_max-x_min)/3 and x_min+2*(x_max-x_min)/3; panels ordered by sampled x/D, left to right then next row")
+    parser.add_argument("--exclude-1-625d", action="store_true", help="exclude 1.625D volumes")
+    parser.add_argument("--st-lf", type=float, default=0.6, help="St label for LF cases")
+    parser.add_argument("--st-hf", type=float, default=1.5, help="St label for HF cases")
     return parser
 
 
@@ -377,11 +427,23 @@ def resolve_axis_coordinate(args: argparse.Namespace) -> float:
 
 def main() -> None:
     args = build_parser().parse_args()
+    if args.two_planes and args.x_value is not None:
+        raise SystemExit("--two-planes cannot be combined with --x-value")
+    if not np.isfinite(args.rotor_diameter) or args.rotor_diameter <= 0:
+        raise SystemExit("--rotor-diameter must be finite and positive")
     output_folder = args.output_folder.resolve()
     require_new_output_folder(output_folder)
     output_folder.mkdir(parents=True)
 
     mean_files = discover_mean_files(args.mean_products_folder)
+    if args.exclude_1_625d:
+        selected = []
+        for path in mean_files:
+            with h5py.File(path, "r") as h5:
+                distance = parse_case_distance(str(h5.attrs.get("label", path.parent.name)))[2]
+            if distance is None or not np.isclose(distance, 1.625):
+                selected.append(path)
+        mean_files = selected
     if not mean_files:
         raise SystemExit(f"No mean.nc files found in {args.mean_products_folder}")
     axis_coordinate = resolve_axis_coordinate(args)
@@ -396,8 +458,10 @@ def main() -> None:
             invalid_samples=args.invalid_samples,
             u_inf=args.u_inf,
             x_value=args.x_value,
+            x_fraction=fraction,
         )
         for path in mean_files
+        for fraction in ((1 / 3, 2 / 3) if args.two_planes else (None,))
     ]
     output = plot_profile_grid(
         profiles,
@@ -407,7 +471,20 @@ def main() -> None:
         axis_coordinate=axis_coordinate,
         rotor_diameter=args.rotor_diameter,
         invalid_samples=args.invalid_samples,
+        two_planes=args.two_planes,
+        st_lf=args.st_lf,
+        st_hf=args.st_hf,
     )
+    manifest = {"status": "complete", "finished_at_utc": datetime.now(timezone.utc).isoformat(),
+                "argv": [sys.executable, *sys.argv], "command_line": subprocess.list2cmdline([sys.executable, *sys.argv]),
+                "working_directory": str(Path.cwd()), "options": vars(args),
+                "inputs": [str(path.resolve()) for path in mean_files],
+                "assumptions": {"x_sampling": "Nearest stored x to fraction of full physical x span; no cropping; panels sorted by sampled x/D left to right then next row; title uses Static sampled x/D, or first available case if Static absent; per-case coordinates in CSV",
+                                "deficit": "delta=(u_inf-u_mean)/u_inf; file u_inf unless overridden",
+                                "coordinates": "File coordinates; y vertical, z lateral; profile centered on supplied rotor coordinate",
+                                "presentation": "Static black first, Surge LF/HF blue/pink, Pitch LF/HF green/orange; math-mode St labels"},
+                "plot": str(output.resolve()), "profile_manifest": str(output.with_suffix(".csv").resolve())}
+    output.with_name(output.stem + "_run.json").write_text(json.dumps(manifest, indent=2, default=str) + "\n", encoding="utf-8")
     print(f"Found {len(mean_files)} mean files.", flush=True)
     print(f"Saved plot: {output.resolve()}", flush=True)
 

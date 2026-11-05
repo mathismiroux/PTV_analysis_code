@@ -203,6 +203,8 @@ def test_temporal_average_component_mask_matches_fixture(tiny_flow_path, tmp_pat
         assert out.attrs["invalid_samples"] == "nan"
         assert set(out.keys()) == {
             "abs_U",
+            "mean_instantaneous_speed",
+            "mean_instantaneous_speed_count",
             "provenance",
             "speed_from_mean",
             "u_count",

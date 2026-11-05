@@ -155,6 +155,63 @@ def group_profiles_by_distance(
     }
 
 
+def load_radial_run_profiles(
+    run_path: Path, two_planes: bool = False, x_value: float | None = None,
+    exclude_1_625d: bool = False,
+) -> tuple[list[PlaneWakeProfile], float, dict, Path]:
+    """Read saved radial means, without accessing the original velocity volumes."""
+    if run_path.is_dir():
+        candidates = sorted(run_path.glob("radial_wake_deficit_run*.json"))
+        if len(candidates) != 1:
+            raise ValueError("Pass a specific radial run JSON when the folder contains zero or multiple run manifests")
+        run_path = candidates[0]
+    run = json.loads(run_path.read_text(encoding="utf-8"))
+    if run.get("status") != "complete":
+        raise ValueError("The radial run must have status 'complete'")
+    diameter = float(run["options"]["rotor_diameter"])
+    labels = {item["path"]: item["label"] for item in run["inputs"]}
+    profiles = []
+    for output in run["outputs"]:
+        # Prefer adjacent artifacts so that a saved run folder can be moved.
+        stored_path = Path(output["data_csv"])
+        csv_path = run_path.parent / stored_path.name
+        if not csv_path.exists():
+            csv_path = stored_path
+        grouped = {}
+        with csv_path.open(newline="", encoding="utf-8") as stream:
+            for row in csv.DictReader(stream):
+                label = row.get("source_label") or labels[row["source_path"]]
+                grouped.setdefault((row["case_key"], label), []).append(row)
+        for (case_key, label), records in grouped.items():
+            _, distance_label, distance = parse_case_distance(label)
+            if exclude_1_625d and distance is not None and np.isclose(distance, 1.625):
+                continue
+            x = np.array(sorted({float(row["x_over_d"]) * diameter for row in records}))
+            for fraction in ((1 / 3, 2 / 3) if two_planes else (None,)):
+                requested = (float(x.min() + (x.max() - x.min()) * fraction)
+                             if fraction is not None else
+                             float((x.min() + x.max()) / 2) if x_value is None else x_value)
+                used = float(x[nearest_index(x, requested)])
+                selected = sorted((row for row in records
+                                   if float(row["x_over_d"]) * diameter == used),
+                                  key=lambda row: float(row["r_over_d"]))
+                radius = np.array([float(row["r_over_d"]) for row in selected])
+                deficit = np.array([float(row.get("case_deficit", row.get("wake_deficit")))
+                                    for row in selected])
+                # Preserve the original plot's overlap mask as well as missing bins.
+                for index, row in enumerate(selected):
+                    if (row.get("masked_as_downstream_overlap", "").lower() == "true"
+                            or ("plotted_value" in row and not np.isfinite(float(row["plotted_value"])))):
+                        deficit[index] = np.nan
+                profiles.append(PlaneWakeProfile(
+                    case_key, distance_label, distance, label, csv_path,
+                    "radial", np.nan, np.nan, used, radius * diameter, radius,
+                    deficit, np.isfinite(deficit), fraction, requested))
+    if not profiles:
+        raise ValueError("No radial profiles found in the selected run")
+    return profiles, diameter, run, run_path
+
+
 def _case_style(case_key: str, index: int) -> dict[str, object]:
     index = case_order(case_key)[0] if case_order(case_key)[0] < 5 else index
     colors = [
@@ -289,11 +346,11 @@ def plot_profile_grid(
     for ax in axes_array[panel_count:]:
         ax.axis("off")
 
-    label_axis = "y" if plane_axis == "z" else "z"
+    label_axis = "r" if plane_axis == "radial" else "y" if plane_axis == "z" else "z"
     for ax in axes_array[:panel_count]:
         ax.set_xlabel(r"$\delta$")
     for ax in axes_array[::columns]:
-        ax.set_ylabel(r"$z/D$")
+        ax.set_ylabel(rf"${label_axis}/D$")
 
     legend_items = {}
     for ax in axes_array[:panel_count]:
@@ -310,12 +367,13 @@ def plot_profile_grid(
             frameon=True,
             bbox_to_anchor=(0.5, -0.08),
         )
-    output = output_folder / f"plane_{plane_axis}{plane_value:g}_wake_deficit_profiles.png"
+    stem = "radial_wake_deficit_profiles" if plane_axis == "radial" else f"plane_{plane_axis}{plane_value:g}_wake_deficit_profiles"
+    output = output_folder / f"{stem}.png"
     fig.savefig(output, dpi=220, bbox_inches="tight")
     plt.close(fig)
     write_csv(output.with_suffix(".csv"), manifest_rows)
     write_csv(
-        output_folder / f"plane_{plane_axis}{plane_value:g}_wake_deficit_profiles_data.csv",
+        output_folder / f"{stem}_data.csv",
         data_rows,
     )
     return output
@@ -336,7 +394,9 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    parser.add_argument("mean_products_folder", type=Path)
+    parser.add_argument("mean_products_folder", type=Path, nargs="?")
+    parser.add_argument("--radial-run", type=Path,
+                        help="saved radial run JSON (or folder containing exactly one); plot saved case deficits against r/D")
     parser.add_argument(
         "--output-folder",
         type=Path,
@@ -429,6 +489,37 @@ def main() -> None:
     args = build_parser().parse_args()
     if args.two_planes and args.x_value is not None:
         raise SystemExit("--two-planes cannot be combined with --x-value")
+    if args.radial_run is not None:
+        if args.mean_products_folder is not None:
+            raise SystemExit("Use --radial-run or mean_products_folder, not both")
+        incompatible = {"--plane-axis", "--plane-value", "--rotor-y", "--rotor-z",
+                        "--axis-coordinate", "--rotor-diameter", "--invalid-samples", "--u-inf"}
+        supplied = incompatible.intersection(token.split("=", 1)[0] for token in sys.argv[1:])
+        if supplied:
+            raise SystemExit("--radial-run uses saved coordinates and filtering; omit " + ", ".join(sorted(supplied)))
+        try:
+            profiles, diameter, source_run, source_path = load_radial_run_profiles(
+                args.radial_run, args.two_planes, args.x_value, args.exclude_1_625d)
+        except (ValueError, OSError, KeyError) as exc:
+            raise SystemExit(str(exc)) from exc
+        output_folder = args.output_folder.resolve()
+        require_new_output_folder(output_folder)
+        output_folder.mkdir(parents=True)
+        output = plot_profile_grid(
+            profiles, output_folder, "radial", 0, 0, diameter, "saved radial run",
+            args.two_planes, args.st_lf, args.st_hf)
+        manifest = {"status": "complete", "options": vars(args),
+                    "source_run_path": str(source_path.resolve()), "source_run": source_run,
+                    "assumptions": {"deficit": "Saved case deficit, not moving-minus-static difference; saved plot masks retained",
+                                    "coordinates": "r/D from saved radial bins",
+                                    "x_sampling": "Nearest saved x to centre or requested fraction of each saved volume span"},
+                    "plot": str(output.resolve())}
+        output.with_name(output.stem + "_run.json").write_text(
+            json.dumps(manifest, indent=2, default=str) + "\n", encoding="utf-8")
+        print(f"Saved plot: {output.resolve()}", flush=True)
+        return
+    if args.mean_products_folder is None:
+        raise SystemExit("Pass mean_products_folder or --radial-run")
     if not np.isfinite(args.rotor_diameter) or args.rotor_diameter <= 0:
         raise SystemExit("--rotor-diameter must be finite and positive")
     output_folder = args.output_folder.resolve()

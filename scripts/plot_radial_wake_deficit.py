@@ -247,7 +247,11 @@ def radial_average_wake_deficit(
     min_valid_fraction: float,
     u_inf: float | None,
     crop_fraction: float = 0.1,
+    include_below_nacelle: bool = False,
+    velocity_mode: str = "streamwise",
 ) -> RadialWakeVolume:
+    if velocity_mode not in ("streamwise", "magnitude", "mean-speed"):
+        raise ValueError("velocity_mode must be streamwise, magnitude or mean-speed")
     if not 0.0 <= min_valid_fraction <= 1.0:
         raise ValueError("min_valid_fraction must be between 0 and 1")
     if not np.isfinite(crop_fraction) or not 0 <= crop_fraction < 0.5:
@@ -260,12 +264,23 @@ def radial_average_wake_deficit(
         z = h5["z"][:].astype(np.float64)
         u = h5["u_mean"][:].astype(np.float64)
         free_stream = _infer_u_inf(h5, u_inf)
-        valid = _valid_volume_mask(
-            h5,
-            invalid_samples,
-            require_all_components,
-            min_valid_fraction,
-        )
+        if velocity_mode == "mean-speed":
+            if "mean_instantaneous_speed" not in h5:
+                raise ValueError(f"Missing mean_instantaneous_speed in {path}; run scripts/add_mean_instantaneous_speed.py first")
+            u = h5["mean_instantaneous_speed"][:].astype(np.float64)
+            valid = valid_component_samples(u, invalid_samples) & np.isfinite(u)
+            if min_valid_fraction > 0:
+                if "mean_instantaneous_speed_count" not in h5:
+                    raise ValueError(f"Missing mean_instantaneous_speed_count in {path}")
+                valid &= h5["mean_instantaneous_speed_count"][:] >= np.ceil(min_valid_fraction * _n_times_from_mean_file(h5))
+        else:
+            valid = _valid_volume_mask(
+                h5, invalid_samples,
+                require_all_components or velocity_mode == "magnitude", min_valid_fraction)
+        if velocity_mode == "magnitude":
+            v = h5["v_mean"][:].astype(np.float64)
+            w = h5["w_mean"][:].astype(np.float64)
+            u = np.sqrt(u ** 2 + v ** 2 + w ** 2)
         wake_deficit = (free_stream - u) / free_stream
         wake_deficit[~valid] = np.nan
 
@@ -282,6 +297,10 @@ def radial_average_wake_deficit(
         selections.append(selection)
     wake_deficit = wake_deficit[np.ix_(*selections)]
     z, y, x = (coordinate[selection] for coordinate, selection in zip((z, y, x), selections))
+
+    # y is vertical: retain the rotor-axis plane and the upper half of the wake.
+    if not include_below_nacelle:
+        wake_deficit[:, y < axis_y, :] = np.nan
 
     yy, zz = np.meshgrid(y, z)
     radius = np.sqrt((yy - axis_y) ** 2 + (zz - axis_z) ** 2)
@@ -373,6 +392,8 @@ def plot_radial_group(
     contour_label_step: float,
     rotor_diameter: float = 1200.0,
     crop_fraction: float = 0.1,
+    include_below_nacelle: bool = False,
+    velocity_mode: str = "streamwise",
 ) -> Path:
     if not np.isfinite(rotor_diameter) or rotor_diameter <= 0:
         raise ValueError("rotor_diameter must be finite and positive")
@@ -479,6 +500,8 @@ def plot_radial_group(
                 "distance_label": volume.distance_label,
                 "rotor_diameter": rotor_diameter,
                 "crop_fraction": crop_fraction,
+                "include_below_nacelle": include_below_nacelle,
+                "velocity_mode": velocity_mode,
                 "axis_y": axis_y,
                 "axis_z": axis_z,
                 "radial_bin_width": radial_bin_width,
@@ -511,7 +534,9 @@ def plot_radial_group(
 
     assert last_image is not None
     cbar = fig.colorbar(last_image, ax=ax)
-    cbar.set_label(r"$(U_\infty-\overline{u})/U_\infty$")
+    cbar.set_label(r"$(U_\infty-\overline{|\mathbf{u}|})/U_\infty$" if velocity_mode == "mean-speed"
+                   else r"$(U_\infty-|\overline{\mathbf{u}}|)/U_\infty$" if velocity_mode == "magnitude"
+                   else r"$(U_\infty-\overline{u})/U_\infty$")
     ax.set_title(f"{case_key}: radial mean wake deficit", pad=12)
     ax.set_xlabel(r"$x/D$")
     ax.set_ylabel(r"$r/D$")
@@ -706,6 +731,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="rotor-axis z coordinate, i.e. lateral/right-hand-rule coordinate",
     )
     parser.add_argument(
+        "--include-below-nacelle",
+        action="store_true",
+        help="include y < rotor-y; by default discard data below rotor-axis height",
+    )
+    parser.add_argument(
+        "--velocity-mode",
+        choices=("streamwise", "magnitude", "mean-speed"), default="streamwise",
+        help="magnitude uses the magnitude of the mean vector; mean-speed uses the saved temporal mean of instantaneous speed",
+    )
+    parser.add_argument(
         "--radial-bin-width",
         type=float,
         default=25.0,
@@ -831,8 +866,12 @@ def start_run_manifest(args: argparse.Namespace, mean_files: list[Path]) -> tupl
         "assumptions": {
             "coordinates": "x streamwise, y vertical, z lateral; rotor coordinates, diameter and bin width share input coordinate units; no unit conversion",
             "crop": "Discard crop_fraction of each coordinate span at both ends of x, y and z before averaging; retain samples on crop bounds",
-            "deficit": "(u_inf - u_mean) / u_inf; u_inf resolved separately for each input",
+            "deficit": ("(u_inf - mean_instantaneous_speed) / u_inf; temporal mean of instantaneous vector magnitude"
+                        if args.velocity_mode == "mean-speed" else "(u_inf - sqrt(u_mean^2 + v_mean^2 + w_mean^2)) / u_inf; magnitude of mean vector, not mean instantaneous speed"
+                        if args.velocity_mode == "magnitude" else "(u_inf - u_mean) / u_inf; u_inf resolved separately for each input"),
+            "effective_require_all_components": args.require_all_components or args.velocity_mode == "magnitude",
             "radial_average": "Unweighted mean of finite valid voxels in y-z annuli about (axis_y, axis_z); empty bins are NaN",
+            "nacelle_filter": "Include all heights" if args.include_below_nacelle else "Exclude y < axis_y before averaging; retain rotor-axis height and above",
             "axes": "x / rotor_diameter and radius / rotor_diameter; no streamwise origin shift",
             "overlap": "Sort by distance then x range; mask downstream x columns covered by earlier cropped volumes",
             "color_limits": "Per-case 1st and 99th percentiles of finite cropped radial means, before overlap masking",
@@ -900,6 +939,8 @@ def main() -> None:
                     min_valid_fraction=args.min_valid_fraction,
                     u_inf=args.u_inf,
                     crop_fraction=args.crop_fraction,
+                    include_below_nacelle=args.include_below_nacelle,
+                    velocity_mode=args.velocity_mode,
                 )
                 for path in mean_files
             ]
@@ -926,6 +967,8 @@ def main() -> None:
                 contour_label_step=args.contour_label_step,
                 rotor_diameter=args.rotor_diameter,
                 crop_fraction=args.crop_fraction,
+                include_below_nacelle=args.include_below_nacelle,
+                velocity_mode=args.velocity_mode,
             )
             run_manifest["outputs"].append({
                 "case_key": case_key, "plot": str(output.resolve()),

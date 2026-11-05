@@ -42,7 +42,7 @@ class IntegratedWakeDeficit:
     x_used: float
     z_used: float | None
     wake_deficit: float
-    valid_points: int
+    valid_points: int | None
     integration_radius: float | None
     reduction: str
     rotor_area_fraction: float | None = None
@@ -426,17 +426,28 @@ def plot_integrated_wake_deficit(
     groups = group_by_case(values)
     fig, ax = plt.subplots(figsize=(7.2, 4.6), constrained_layout=True)
     rows = []
-    for index, (case_key, items) in enumerate(groups.items()):
-        x_values, y_values = _finite_xy(items)
-        if quantity == "velocity":
-            y_values = 1 - y_values
+    for case_key, items in groups.items():
         style = _case_style(case_order(case_key)[0])
-        ax.scatter(
-            x_values, y_values,
-            label=combined_case_label(case_key, st_lf, st_hf).replace("\n", ", "),
-            color=style["color"], marker=style["marker"],
-            s=12 if x_values.size > 30 else 25,
-        )
+        volumes: dict[Path, list[IntegratedWakeDeficit]] = {}
+        for item in items:
+            volumes.setdefault(item.path, []).append(item)
+        for volume_index, volume_items in enumerate(volumes.values()):
+            # Items are already sorted by x/D. Keep NaNs to break lines at
+            # rejected slices, and plot each volume separately.
+            plotted = [item for item in volume_items if item.plot_distance_d is not None]
+            x_values = np.asarray([item.plot_distance_d for item in plotted])
+            y_values = np.asarray([item.wake_deficit for item in plotted])
+            if quantity == "velocity":
+                y_values = 1 - y_values
+            ax.plot(
+                x_values, y_values,
+                label=(combined_case_label(case_key, st_lf, st_hf).replace("\n", ", ")
+                       if volume_index == 0 else "_nolegend_"),
+                color=style["color"], linewidth=style["linewidth"],
+                linestyle="-",
+                marker=style["marker"] if np.isfinite(y_values).sum() == 1 else None,
+                markersize=style["markersize"],
+            )
         for item in items:
             rows.append(
                 {
@@ -501,7 +512,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "mean_inputs",
-        nargs="+",
+        nargs="*",
         type=Path,
         help=(
             "one or more mean-product roots, distance folders containing "
@@ -522,7 +533,6 @@ def build_parser() -> argparse.ArgumentParser:
         "--rotor-y",
         dest="axis_y",
         type=float,
-        required=True,
         help="rotor-axis y coordinate, i.e. vertical coordinate",
     )
     parser.add_argument(
@@ -530,7 +540,6 @@ def build_parser() -> argparse.ArgumentParser:
         "--rotor-z",
         dest="axis_z",
         type=float,
-        required=True,
         help="rotor-axis z coordinate, i.e. lateral/right-hand-rule coordinate",
     )
     parser.add_argument(
@@ -653,6 +662,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--quantity", choices=("deficit", "velocity"), default="deficit",
                         help="plot normalized deficit or normalized mean velocity")
     parser.add_argument("--exclude-1-625d", action="store_true", help="exclude the 1.625D volumes")
+    parser.add_argument("--radial-run", type=Path,
+                        help="integrate all x slices from a saved radial run JSON and its CSV files")
     return parser
 
 
@@ -692,7 +703,7 @@ def write_run_manifest(output, args, mean_files, integration_radius):
             "rotor_annular": "Reuse radial_average_wake_deficit from the radial map, with identical crop, hub, bin width and validity settings; integrate annular means with (outer/R)^2-(inner/R)^2 weights; last area boundary clipped at R (bin mean unchanged)",
             "radial_bin_coverage": "Every bin intersecting 0 <= r < R must have a finite mean and positive voxel count; otherwise reject the entire x point. No partial-area normalization. min-plane-valid-fraction and min-rotor-area-fraction apply only to plane/profile modes, not radial-bin mode",
             "normalization": "Per-file u_inf unless overridden; deficit=(u_inf-u)/u_inf; normalized velocity=1-deficit",
-            "presentation": "Scatter only, no title; Static first in black, then SurgeLF, SurgeHF, PitchLF, PitchHF; labels use math-mode St; rotor deficit label is <delta>_rotor with delta=(u_inf-u_mean)/u_inf",
+            "presentation": "Lines within each source volume, broken at invalid slices; markers only for volumes with one valid point; no title; Static first in black, then SurgeLF, SurgeHF, PitchLF, PitchHF; labels use math-mode St; rotor deficit label is <delta>_rotor with delta=(u_inf-u_mean)/u_inf",
         },
         "outputs": {"plot": str(output.resolve()), "csv": str(output.with_suffix('.csv').resolve())},
     }
@@ -701,8 +712,116 @@ def write_run_manifest(output, args, mean_files, integration_radius):
     return path
 
 
+def load_radial_run_integrals(run_path: Path, exclude_1_625d: bool = False):
+    """Integrate saved case deficits, including those in combined comparison CSVs."""
+    run = json.loads(run_path.read_text(encoding="utf-8"))
+    if run.get("status") != "complete":
+        raise ValueError("The radial run must have status 'complete'")
+    options = run["options"]
+    diameter = float(options["rotor_diameter"])
+    width = float(options["radial_bin_width"])
+    if not np.isfinite(diameter) or diameter <= 0 or not np.isfinite(width) or width <= 0:
+        raise ValueError("Saved diameter and radial bin width must be finite and positive")
+    radius = diameter / 2
+    required = int(np.ceil(radius / width))
+    edges = np.minimum(np.arange(required + 1) * width, radius)
+    weights = np.diff((edges / radius) ** 2)
+    inputs = {item["path"]: item["label"] for item in run["inputs"]}
+    paths_by_label = {label: path for path, label in inputs.items()}
+    # Combined outputs contain raw case_deficit as well as moving-minus-static
+    # plotted_value. Only case_deficit is appropriate for this integral.
+    outputs = [item for item in run["outputs"] if item["case_key"] == "combined"]
+    if not outputs:
+        outputs = run["outputs"]
+    grouped = {}
+    csv_paths = []
+    for output in outputs:
+        stored = Path(output["data_csv"])
+        csv_path = run_path.parent / stored.name
+        if not csv_path.exists():
+            csv_path = stored
+        csv_paths.append(str(csv_path.resolve()))
+        with csv_path.open(newline="", encoding="utf-8") as stream:
+            for row in csv.DictReader(stream):
+                label = row.get("source_label") or inputs[row["source_path"]]
+                source = row.get("source_path") or paths_by_label[label]
+                grouped.setdefault((row["case_key"], label, source), []).append(row)
+    values = []
+    for (case_key, label, source), records in grouped.items():
+        _, distance_label, distance = parse_case_distance(label)
+        if exclude_1_625d and distance is not None and np.isclose(distance, 1.625):
+            continue
+        slices = {}
+        for row in records:
+            slices.setdefault(float(row["x_over_d"]), []).append(row)
+        for x_d, rows in sorted(slices.items()):
+            deficits = np.full(required, np.nan)
+            counts = 0
+            has_counts = all("count" in row for row in rows)
+            for row in rows:
+                centre = float(row["r_over_d"]) * diameter
+                index = int(round(centre / width - 0.5))
+                if index < 0 or not np.isclose(centre, (index + 0.5) * width):
+                    raise ValueError("Saved radial centres do not match the saved bin width")
+                if index >= required:
+                    continue
+                value = float(row.get("case_deficit", row.get("wake_deficit")))
+                if has_counts:
+                    count = int(row["count"])
+                    counts += count
+                    if count <= 0:
+                        value = np.nan
+                deficits[index] = value
+            valid = np.isfinite(deficits)
+            average = float(weights @ deficits) if valid.all() else np.nan
+            values.append(IntegratedWakeDeficit(
+                case_key, distance_label, distance, x_d, label, Path(source),
+                x_d * diameter, None, average, counts if has_counts else None,
+                radius, "rotor-annular", float(weights[valid].sum()), required, int(valid.sum())))
+    return values, run, csv_paths
+
+
+def plot_saved_radial_run(args):
+    allowed = {"--radial-run", "--output-folder", "--exclude-1-625d", "--quantity",
+               "--st-lf", "--st-hf", "--all-x-slices"}
+    supplied = {arg.split("=", 1)[0] for arg in sys.argv[1:] if arg.startswith("--")}
+    if args.mean_inputs or supplied - allowed:
+        raise ValueError("--radial-run inherits saved filtering, geometry and radial bins; "
+                         "omit mean inputs and processing options: " + ", ".join(sorted(supplied - allowed)))
+    values, run, csv_paths = load_radial_run_integrals(args.radial_run, args.exclude_1_625d)
+    if not any(np.isfinite(item.wake_deficit) for item in values):
+        raise ValueError("No valid rotor integrals remain; every radial bin inside the rotor is required")
+    options = run["options"]
+    args.output_folder.mkdir(parents=True, exist_ok=True)
+    output = plot_integrated_wake_deficit(
+        values, args.output_folder, options.get("min_valid_fraction", 0), 0, 0, None,
+        options.get("invalid_samples", "nan"), options.get("require_all_components", False),
+        options.get("crop_fraction", 0), args.quantity, args.st_lf, args.st_hf)
+    manifest = {"status": "complete", "finished_at_utc": datetime.now(timezone.utc).isoformat(),
+                "options": vars(args), "source_run": str(args.radial_run.resolve()),
+                "source_options": options, "source_data_csv": csv_paths,
+                "source_assumptions": run.get("assumptions", {}),
+                "integration": "Area-weight saved case deficits to R=D/2; require every intersecting bin; "
+                               "use all saved x slices, including plot-hidden overlaps; do not apply static subtraction; "
+                               "combined CSVs do not store voxel counts, so valid_points is blank",
+                "outputs": {"plot": str(output.resolve()), "csv": str(output.with_suffix('.csv').resolve())}}
+    manifest_path = output.with_name(output.stem + "_run.json")
+    manifest_path.write_text(json.dumps(manifest, indent=2, default=str) + "\n", encoding="utf-8")
+    print(f"Saved plot: {output.resolve()}")
+    print(f"Saved data: {output.with_suffix('.csv').resolve()}")
+    print(f"Saved manifest: {manifest_path.resolve()}")
+
+
 def main() -> None:
     args = build_parser().parse_args()
+    if args.radial_run is not None:
+        try:
+            plot_saved_radial_run(args)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
+        return
+    if not args.mean_inputs or args.axis_y is None or args.axis_z is None:
+        raise SystemExit("Pass mean inputs, --rotor-y and --rotor-z, or use --radial-run")
     if not 0.0 <= args.min_valid_fraction <= 1.0:
         raise SystemExit("--min-valid-fraction must be between 0 and 1.")
     if args.integration_radius is not None and args.rotor_diameter is not None:

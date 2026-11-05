@@ -738,6 +738,68 @@ class PhaseAverageVolume:
         }
 
 
+def _instantaneous_speed_chunk(chunks, zero_mask, invalid_samples):
+    """Speed and joint validity at each time/voxel; never mix component times."""
+    if zero_mask == "vector":
+        valid = valid_vector_samples(chunks, invalid_samples)
+    else:
+        valid = np.logical_and.reduce([
+            valid_component_samples(data, invalid_samples) for data in chunks.values()
+        ])
+    valid &= np.logical_and.reduce([np.isfinite(data) for data in chunks.values()])
+    speed = np.sqrt(sum(np.square(data.astype(np.float64)) for data in chunks.values()))
+    return speed, valid
+
+
+def add_mean_instantaneous_speed(path: Path, chunk_size: int = 50) -> None:
+    """Append mean instantaneous speed to an existing mean file from its source."""
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be positive")
+    with h5py.File(path, "r") as mean:
+        if "mean_instantaneous_speed" in mean:
+            if "mean_instantaneous_speed_count" not in mean:
+                raise ValueError(f"Incomplete speed fields in {path}")
+            print(f"Already present: {path}", flush=True)
+            return
+        source = Path(mean.attrs["source_file"])
+        zero_mask = str(mean.attrs["zero_mask"])
+        invalid_samples = str(mean.attrs["invalid_samples"])
+        min_fraction = float(mean.attrs["min_valid_fraction"])
+        coordinates = {axis: mean[axis][:] for axis in ("x", "y", "z")}
+    with FlowDataset(source) as flow:
+        for axis, values in coordinates.items():
+            if not np.array_equal(values, flow.coordinate(axis)):
+                raise ValueError(f"Source {axis} coordinates differ from {path}")
+        total = np.zeros(flow.grid_shape, dtype=np.float64)
+        count = np.zeros(flow.grid_shape, dtype=np.uint32)
+        for start in range(0, flow.n_times, chunk_size):
+            chunks = {name: flow._file[name][start:start + chunk_size] for name in VELOCITY_COMPONENTS}
+            speed, valid = _instantaneous_speed_chunk(chunks, zero_mask, invalid_samples)
+            total += np.where(valid, speed, 0).sum(axis=0)
+            count += valid.sum(axis=0, dtype=np.uint32)
+            if start % (chunk_size * 10) == 0:
+                print(f"{path.parent.name}: {start}/{flow.n_times}", flush=True)
+        result = np.full(flow.grid_shape, np.nan)
+        np.divide(total, count, out=result,
+                  where=(count > 0) & (count >= np.ceil(min_fraction * flow.n_times)))
+    with h5py.File(path, "r+") as mean:
+        names = ("mean_instantaneous_speed", "mean_instantaneous_speed_count")
+        if any(name in mean for name in names):
+            raise ValueError(f"Speed fields already exist in {path}")
+        try:
+            field = mean.create_dataset(names[0], data=result, compression="gzip", compression_opts=4)
+            field.attrs["definition"] = "mean_t(sqrt(u(t)^2+v(t)^2+w(t)^2)); jointly valid finite components"
+            field.attrs["created_utc"] = datetime.now(timezone.utc).isoformat()
+            field.attrs["source_file"] = str(source)
+            mean.create_dataset(names[1], data=count, compression="gzip", compression_opts=4)
+        except Exception:
+            for name in names:
+                if name in mean:
+                    del mean[name]
+            raise
+    print(f"Added mean instantaneous speed: {path}", flush=True)
+
+
 def temporal_average_volume(
     flow: FlowDataset,
     output: Path,
@@ -758,7 +820,8 @@ def temporal_average_volume(
         Open velocity dataset.
     output:
         HDF5/NetCDF-style output file containing coordinates, means, and speed
-        magnitude computed from the mean vector. Counts are included by default.
+        magnitude computed from the mean vector, and mean instantaneous speed.
+        Counts are included by default. Speed uses jointly valid finite samples.
     chunk_size:
         Number of time steps read per chunk.
     zero_mask:
@@ -812,21 +875,23 @@ def temporal_average_volume(
         flush=True,
     )
 
+    speed_sum = np.zeros(flow.grid_shape, dtype=np.float64)
+    speed_count = np.zeros(flow.grid_shape, dtype=np.uint32)
     start_time = perf_counter()
     for start in range(0, flow.n_times, chunk_size):
         stop = min(start + chunk_size, flow.n_times)
+        chunks = {name: flow._file[name][start:stop, :, :, :] for name in VELOCITY_COMPONENTS}
+        speed, speed_valid = _instantaneous_speed_chunk(chunks, zero_mask, invalid_samples)
+        speed_sum += np.where(speed_valid, speed, 0).sum(axis=0)
+        speed_count += speed_valid.sum(axis=0, dtype=np.uint32)
         if zero_mask == "vector":
-            chunks = {
-                name: flow._file[name][start:stop, :, :, :]
-                for name in VELOCITY_COMPONENTS
-            }
             valid = valid_vector_samples(chunks, invalid_samples)
             for name, data in chunks.items():
                 sums[name] += np.where(valid, data, 0.0).sum(axis=0, dtype=np.float64)
                 counts[name] += valid.sum(axis=0, dtype=np.uint32)
         else:
             for name in VELOCITY_COMPONENTS:
-                data = flow._file[name][start:stop, :, :, :]
+                data = chunks[name]
                 valid = valid_component_samples(data, invalid_samples)
                 sums[name] += np.where(valid, data, 0.0).sum(axis=0, dtype=np.float64)
                 counts[name] += valid.sum(axis=0, dtype=np.uint32)
@@ -847,6 +912,9 @@ def temporal_average_volume(
     speed_from_mean = np.sqrt(
         means["u"] * means["u"] + means["v"] * means["v"] + means["w"] * means["w"]
     )
+    mean_instantaneous_speed = np.full(flow.grid_shape, np.nan)
+    np.divide(speed_sum, speed_count, out=mean_instantaneous_speed,
+              where=(speed_count > 0) & (speed_count >= min_valid_count))
     shared_filled_mask = _shared_filled_mask_from_flow(flow)
     wake_deficit = None
     wake_mask_u09 = None
@@ -946,6 +1014,12 @@ def temporal_average_volume(
                 compression="gzip",
                 compression_opts=4,
             )
+            field = out.create_dataset("mean_instantaneous_speed", data=mean_instantaneous_speed,
+                                       compression="gzip", compression_opts=4)
+            field.attrs["definition"] = "mean_t(sqrt(u(t)^2+v(t)^2+w(t)^2)); jointly valid finite components"
+            if store_counts:
+                out.create_dataset("mean_instantaneous_speed_count", data=speed_count,
+                                   compression="gzip", compression_opts=4)
             out.create_dataset(
                 "abs_U",
                 data=speed_from_mean,

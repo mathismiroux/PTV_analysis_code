@@ -1,0 +1,441 @@
+Experimentally measured floating wind turbine wake aerodynamics
+Critical thematic review supporting a Wind Energy Science manuscript
+Literature cutoff: 10 October 2026  •  Review body: approximately 6,563 words  •  63 verified references
+Physical scope and interpretation of the evidence
+Floating wind turbine wakes are forced by the atmosphere, the rotating blades and the moving support. Platform motion changes the velocity and orientation experienced by the rotor, the location where momentum is extracted, and the trajectories and strengths of shed vorticity. The scientific question is therefore not simply whether a moving turbine produces a different mean wake. It is which parts of that difference arise from displacement, altered loading, organised transport or changes in turbulence, and whether those mechanisms persist under realistic inflow and platform response. These distinctions determine what laboratory measurements can contribute to wake models and floating wind farm design.
+This review treats experimentally measured wakes as the central evidence and uses simulations to interrogate mechanisms. It covers surge, sway, heave, roll, pitch and yaw, including coupled motions and freely responding or hardware-in-the-loop systems. Literature searches and publication-status checks extend through 10 October 2026. Publisher pages, institutional repositories, accessible full texts and reference tracing were used; the accompanying evidence table distinguishes full-text examination from abstract-level evidence. This is a critical narrative review rather than a systematic review with a reproducible database census. Its research gap is consequently bounded by the evidence located, without claiming exhaustive coverage or priority.
+The attached Delft manuscript concerns prescribed motion rather than a freely responding offshore system. Its strongest existing evidence comprises mean velocity differences, phase-conditioned velocity fields, coherent and residual fluctuation energies, spectra, and independently computed three-component POD bases. Quantitative vortex breakdown, decomposed shear-stress gradients, lower-amplitude comparisons and irregular-motion interpretation remain incomplete or planned. These distinctions matter because plausible mechanisms written as expected figure messages are not observations. The review evaluates how the available analyses can distinguish competing explanations, while identifying what additional evidence would be needed for stronger causal conclusions.
+A useful hierarchy separates five propositions: motion changes a measured velocity statistic; the wake response is repeatable relative to motion; the response is amplified downstream; that response contributes to momentum redistribution; and a particular vortex process causes the redistribution. Each requires additional evidence. A motion-frequency spectral peak supports periodicity but does not establish amplification. A coherent Reynolds stress supports organised momentum flux but does not by itself establish molecular mixing or vortex breakdown. Faster recovery and earlier loss of visible vortex cores can be associated without demonstrating that one causes the other. Maintaining this hierarchy is especially important when several diagnostic methods are applied to the same short recording.
+What constitutes wake recovery
+Mean velocity recovery is usually expressed through centreline deficit, a transverse velocity profile, a rotor-area average, or available power. These quantities answer different questions. A wake moving across a fixed probe can yield a smaller mean deficit although its instantaneous deficit remains unchanged. Similarly, broadening can increase velocity in the wake centre while redistributing deficit towards the edges. The Gaussian momentum framework provides a useful reference for the relationship between deficit and width, but its assumptions concern developed wakes and must not be imposed on a double-peaked near wake without justification (Bastankhah and Porté-Agel, 2014).
+For a floating rotor, at least three reference frames are relevant: the laboratory frame, a rotor-following frame, and an instantaneous wake-centred frame. They are not interchangeable. The downstream wake retains a history of earlier rotor positions, so translating coordinates with the current hub does not necessarily remove motion-induced wake displacement. Wake-centred averaging can isolate profile deformation from centre wandering, provided the measured plane captures sufficient wake area to locate the centre reliably. Laboratory-frame statistics remain necessary for assessing a downstream turbine at a fixed position. Reporting both frames is more informative than declaring either uniquely physical.
+Porous-disc experiments illustrate this distinction particularly clearly. Hubert et al. used stereo-PIV and phase conditioning at 8.125D to distinguish vertical displacement under heave, predominantly area and velocity modulation under surge, and combined behaviour under pitch. Their phase-resolved response exceeded simple quasi-steady predictions (Hubert et al., 2025). Belvasi et al. examined the far wake in an atmospheric boundary layer and found limited changes in several time-averaged measures despite motion signatures in the dynamics (Belvasi et al., 2022). These observations demonstrate why a small mean change cannot be equated with negligible unsteady forcing.
+An area-averaged deficit over a prescribed downstream rotor aperture is a legitimate engineering metric. It is not a complete measure of momentum recovered by the entire wake. A finite aperture admits changes caused by deflection across its boundary. Available power additionally weights velocity cubically and depends on the assumed receiving rotor. Comparing these measures requires the aperture, reference velocity and averaging order to be stated. Averaging velocity and then cubing it differs from averaging instantaneous velocity cubed; neither automatically predicts power when the downstream turbine controller and aerodynamic response are omitted.
+These issues directly affect the Delft data. The measurement volume covers mainly the upper wake and only a restricted lateral extent. Annular weighting of radial-bin averages therefore produces an axisymmetry-based estimate, not a directly measured complete rotor-area integral. Pitch can violate precisely the symmetry needed by that reconstruction. The manuscript should retain the measured-window result alongside any annular estimate, give the azimuthal coverage, and test sensitivity to the radial mask. A reduction in the reconstructed deficit can then be described accurately without implying a closed momentum balance or a measured farm-level energy benefit.
+Comparing forcing regimes without conflating frequency and amplitude
+For sinusoidal translation q(t) = A sin(2πft), define St = fD/U∞, a = A/D and β = max|dq/dt|/U∞ = 2πSt a. The amplitude A here is the single-sided displacement amplitude. Papers using peak-to-peak amplitude differ by a factor of two. Papers defining a diameter-based reduced frequency as ωD/U∞ differ from St by 2π, while a radius-based angular-frequency definition differs by π. Blade-section reduced frequencies also involve chord and relative sectional velocity. A numerical value described only as a reduced frequency cannot be compared safely across these conventions.
+The Delft conditions make the distinction tangible. With D = 1.2 m and U∞ = 4 m s−1, 2 and 5 Hz correspond to St = 0.6 and 1.5. At β = 0.1, the displacement amplitudes are approximately 31.8 and 12.7 mm, or A/D = 0.0265 and 0.0106. Thus the higher-frequency case has smaller displacement but equal peak hub velocity. Its dimensionless acceleration, max|d²q/dt²|D/U∞² = 2πStβ, is larger. Calling this case less energetic solely because its displacement is smaller is unjustified unless the relevant energy or rotor-force response has been measured.
+Pitch introduces an additional geometric parameter. For small angular amplitude Θ and hub-to-pivot distance h, the streamwise hub velocity amplitude is approximately 2πfhΘ. Matching this velocity to surge matches one kinematic quantity, not the entire rotor forcing. Pitch also changes disk orientation and produces a velocity gradient across the rotor; the instantaneous rigid-body velocity at each point contains the cross product of platform angular velocity and its position relative to the pivot. Consequently, Θ, h/D and the pivot coordinates should accompany St and β. The supplied pitch amplitudes, 1.57° and 0.63°, are consistent with h = 1.16 m and the stated hub-velocity ratio.
+Rotor rotation introduces another time scale. At 480 rpm, the Delft rotation frequency is 8 Hz and a three-bladed rotor has a blade-passing frequency of 24 Hz. The imposed frequencies are therefore 0.25 and 0.625 times the rotation frequency, not equivalent locations relative to blade passing. Kleine et al. predict a particularly strong vortex-pairing response near one and a half times the rotation frequency in their idealised stability setting (Kleine et al., 2022). Schulz et al. subsequently identify a distinct recovery regime just below blade-passing frequency, as well as strong sensitivity to operating thrust (Schulz et al., 2026). Neither result licenses a universal optimum at a single diameter-based St.
+Matching mean thrust does not establish Reynolds-number similarity. The Delft performance-scaled rotor uses an airfoil adapted to low Reynolds number, with sectional Reynolds number around 50 000 in the draft. Such design can improve thrust similarity while leaving circulation distribution, torque, vortex-core size and sectional unsteadiness imperfectly matched. The UNAFLOW experiment explicitly connects airfoil, rotor-load and wake measurements (Fontanella et al., 2021). Its multilevel validation approach is more defensible than inferring aerodynamic equivalence from one integrated coefficient. Motion-frequency comparisons should also report rotor-speed regulation and blade-pitch settings because the same hub motion can generate different load histories under different controllers.
+Surge and pitch as organised wake forcing
+Surge changes relative axial inflow across the disk and modulates loading and vorticity release. It also changes the spacing between successive vortex turns through source motion. Pitch combines these effects with orientation and spanwise variations in relative velocity. Early prescribed-motion campaigns established that rotor motion leaves a convecting periodic wake-velocity signature (Fontanella et al., 2022b). Load experiments on the Delft apparatus show that the rotor response can depart from quasi-steady expectations at sufficiently high reduced frequency (Taruffi et al., 2024). A weak downstream wake signature therefore cannot be interpreted as proof of quasi-steady rotor aerodynamics.
+The low-turbulence experiments of Messmer et al. demonstrate frequency-dependent recovery enhancement for both fore-aft and side-to-side forcing. They distinguish pulsating surge responses from meandering sway responses and identify regimes with synchronisation-like behaviour and nonlinear frequency interactions (Messmer et al., 2024). These are important experimental precedents for a phase-resolved interpretation. However, their scanned hot-wire measurements and forcing ranges differ from the Delft volumetric measurements. Agreement in the existence of a receptive frequency band does not establish identical spatial structures, nor does it show that pitch and surge excite the same instability.
+The NETTUNO experiments provide an instructive counterpoint. They examined surge, pitch, yaw and combined along-wind and crosswind motion using a rotating model and wake measurements from 3D to 5D. Strong periodic fluctuations were observed, with the largest axial response around the tested reduced frequency 0.6, while mean wake velocities remained broadly comparable to the fixed case (Fontanella et al., 2025). This challenges any statement that pronounced periodic forcing necessarily produces measurable mean recovery within a few diameters. The appropriate comparison is between forcing, spatial support and mean-flow response, rather than between labels such as floating and fixed.
+The earlier five-direction campaign likewise found slightly lower axial velocities and generally lower fluctuation energy at 2.3D for its wave-frequency motions (Fontanella et al., 2022a). Phase-averaged velocity oscillations did not imply detectable wake-centre displacement in every transverse-motion case. Its authors proposed root-vortex interactions for some central fluctuations but explicitly left that explanation unconfirmed. This provides both a recovery-negative comparison and an example of appropriately separating observed periodicity from a hypothesised vortex mechanism. Measurement at one downstream plane cannot determine whether a later recovery advantage develops.
+Taruffi et al.'s TORQUE contribution is the direct predecessor to the present manuscript. It already reports recovery and turbulence-intensity trends, vertical Reynolds stress, and vorticity/swirl visualisations from 3D-PTV under prescribed surge and pitch (Taruffi et al., 2026). The extension is therefore not the first use of volumetric velocimetry or Reynolds stress in this dataset. It is the separation of motion-coherent and residual contributions, quantitative phase and modal organisation, and any subsequently completed analysis that tests the earlier interpretation of vortex evolution. The published spelling is Pomaranzi, and the second author is Carlos Miron Vidal; these should replace the provisional names in the request.
+Other experiments broaden the parameter space. Fu et al. found substantial wake and power-fluctuation changes under pitch and roll, including motion-dependent differences in the measured momentum deficit (Fu et al., 2019). Duan et al.'s pitch study combines theory and experiment and explicitly introduces pitch amplitude and pitch-radius-to-diameter ratio alongside frequency (Duan et al., 2025). Fan and Liu's experiments add isolated and coupled pitch-surge forcing and different inflow conditions (Fan and Liu, 2025a; Fan and Liu, 2025b). Their relevance is clear, but inaccessible complete methods in this review prevent reliable pooling of exact parameter ranges or acceptance of detailed causal claims solely from abstracts.
+The defensible synthesis is conditional: axial and pitching motions can organise wake fluctuations and can improve recovery, but the magnitude and downstream onset vary. A comparison at matched β is particularly useful because it holds hub velocity forcing constant while changing displacement and frequency. It remains necessary to establish whether thrust amplitude and phase are also comparable. If they are not, the observed frequency dependence combines rotor transfer dynamics with wake receptivity. A wake-only measurement cannot uniquely separate these two stages without a concurrent motion-to-load characterisation.
+Sway heave roll and yaw and the limits of equivalence
+Sway is not merely a translated surge experiment. It introduces transverse relative inflow and a lateral source displacement, naturally projecting onto sinuous wake motions. LES and linear stability analysis by Li, Dong and Yang show strong amplification of small lateral motions over a limited low-turbulence frequency band, with nonlinear effects becoming important as motion amplitude increases (Li et al., 2022). Meng et al. provide experimental comparisons of surge and sway (Meng et al., 2022). These studies motivate comparison of wake-centre displacement with rotor displacement, but such a ratio must distinguish a displaced deficit from actual growth of coherent cross-stream velocity and momentum exchange.
+Heave translates the rotor vertically and changes its exposure to vertical shear. In an ideal, unbounded, unsheared, axisymmetric configuration, heave and sway might share some symmetry. A wind tunnel floor, atmospheric shear, a tower and gravity break that equivalence. Schliffke et al. measured surge, heave and pitch signatures in a modelled atmospheric boundary layer at 4.6D and 8D, including broadband motions (Schliffke et al., 2024). Their porous-disc representation permits controlled far-wake tests but contains no discrete rotating tip-vortex system. The 2026 corrigendum changes the estimated disc thrust coefficient from 0.5 to 0.65 and must be applied in comparisons (Schliffke et al., 2026).
+Roll creates lateral hub motion when its pivot lies below the rotor and changes the spatial velocity field over the disk. It also rotates the tower-rotor geometry relative to the inflow. Consequently, roll and sway cannot be equated simply by matching hub displacement. Fontanella et al.'s five-motion experiments use a 1:100 IEA 15 MW rotor model with motion conditions representing two floating-system designs (Fontanella et al., 2022a). The title's reference to two turbines does not describe an interacting tandem experiment. Fu et al.'s array experiments explicitly address relative pitch and roll phase between turbines (Fu et al., 2020).
+Yaw rotates the disk normal horizontally and changes the distribution of relative velocity across the rotor. Its wake combines dynamic deflection, loading changes and a finite convective memory. Steady yaw experiments establish a connection between asymmetric loading and a curled, deflected wake (Bastankhah and Porté-Agel, 2016). They provide a structural baseline, but a sequence of steady yaw states neglects acceleration, changing wake history and possible frequency-selective amplification. The NETTUNO yaw results support periodic lateral wake response; they do not establish that platform yaw is dynamically equivalent to intentional nacelle yaw control (Fontanella et al., 2025).
+Coupled motion requires phases as well as amplitudes. With small angles, surge and pitch can reinforce or cancel axial hub velocity depending on their relative phase, while pitch retains its distributed rotational contribution. Combined surge-sway forcing changes both axial induction and apparent inflow direction. Heave-pitch combinations add vertical displacement and orientation effects. Fan and Liu's 2026 heave-pitch experiments are therefore directly relevant to avoiding a surge-pitch-only account of the field (Fan and Liu, 2026). Fan et al. also examine isolated and coupled motion using turbulence, spectral and coherent-structure diagnostics (Fan et al., 2026). These studies further rule out a broad novelty claim based merely on combining such diagnostics.
+Coverage remains uneven across the six degrees of freedom. There is a richer mechanistic literature for prescribed surge and sway than for isolated roll or yaw under otherwise matched conditions. Numerical heave studies extend the accessible range of amplitudes and frequencies but introduce actuator-line and subgrid assumptions (Li et al., 2025a). A useful six-DOF comparison should therefore be organised by the local velocity and orientation fields presented to the rotor, followed by the symmetry of the observed wake response. Listing one example per motion is insufficient to establish interchangeability or a universal ranking of recovery effectiveness.
+Prescribed motion free response and hybrid experiments
+Prescribed-motion experiments isolate the response to a controlled input. They deliberately suppress the feedback through which aerodynamic loads modify platform motion. This is a strength for identifying frequency response, but a limitation for predicting an operating floating turbine. A platform may respond at natural frequencies, wave frequencies and low-frequency wind-driven components, with amplitude and phase set by hydrodynamics, moorings, control and aerodynamic damping. A motion trajectory described as realistic remains an externally prescribed trajectory unless the measured loads influence its evolution during the experiment.
+Rockel et al.'s free-pitch experiment under active-grid inflow provides an important contrasting configuration. Its wake changes include displacement of energetic flow regions and associated differences in downstream exposure (Rockel et al., 2017). Earlier pitch experiments also demonstrated that support movement can alter measured wake characteristics (Rockel et al., 2014). These results should not be treated as direct replications of harmonic forcing: the motion is selected partly by the coupled dynamics, and mean inclination or stochastic response can contribute alongside periodic motion. Free response strengthens system relevance while making controlled attribution more difficult.
+Wind-wave and hybrid approaches occupy distinct positions between forced kinematics and complete physical similarity. Feist et al. present a quasi-coupled experimental framework (Feist et al., 2021). Bossuyt et al. use a scaled floating farm and relax strict geometric similarity to represent important dynamic ratios; their observations include wave-synchronised wake deflection and correlated power fluctuations (Bossuyt et al., 2023). These experiments expose relationships between traveling waves, turbine motion and wake timing that a single isolated sinusoid cannot capture. They also demonstrate why matching both aerodynamic and hydrodynamic similarity is a design problem rather than an automatic consequence of geometric scale.
+Hardware-in-the-loop testing offers another route. Fontanella et al.'s TORQUE 2026 work couples physical aerodynamic loads to real-time platform, mooring and hydrodynamic calculations for two turbines (Fontanella et al., 2026c). This differs fundamentally from commanding a hexapod with a stored displacement file. The numerical and physical subsystems must be characterised together: latency, motion tracking, load-cell inertial contamination, scaling, filtering and numerical integration affect the closed-loop response. A platform-motion spectrum can consequently reflect both physical dynamics and the experimental transfer function unless those contributions are quantified.
+At full scale, Angelou et al.'s Hywind Scotland lidar measurements found substantial sensitivity to ambient turbulence and no additional wake spread attributable to the measured platform motion within their analysed conditions (Angelou et al., 2023). This is important negative evidence against assuming a generic floating-wake benefit. It does not exclude coherent structures below lidar resolution or effects in other sea states. Conversely, laboratory recovery under low turbulence cannot be used to discount the field result: the measured quantities, forcing amplitudes, atmospheric conditions and spatial averaging differ. Field and laboratory experiments test complementary, not interchangeable, propositions.
+The Delft wave-induced cases should be classified explicitly as prescribed irregular motion unless load feedback was active. Their value is to test whether responses identified under narrow-band forcing remain detectable when forcing energy spreads across frequencies. They cannot alone establish fully coupled offshore behaviour. The present draft does not yet show these analyses, so neither their robustness nor their apparent agreement with the sinusoidal cases should enter the journal contribution as an achieved result.
+Pulsing meandering amplification and synchronisation
+Wake pulsing denotes modulation of deficit, width or axial flow without requiring centre displacement. Meandering denotes transverse movement of the wake centre; it may be coherent with imposed motion or irregular. Both can occur simultaneously. A pair of spatially separated velocity probes can help distinguish symmetric axial modulation from antisymmetric displacement, but full cross-sectional information is preferable. In a partially observed upper wake, an oscillating shear layer can produce a large vertical velocity component without uniquely identifying axisymmetric pulsing, vertical meandering or a tilted coherent structure.
+A forcing-frequency peak establishes a response at the input frequency. Amplification requires a gain relative to an explicitly defined input, such as hub velocity, thrust amplitude or upstream coherent velocity. Lock-in is stronger: it involves synchronisation of an intrinsic or noisy oscillator with forcing over a parameter interval, often with characteristic phase behaviour or suppression of competing frequencies. The frequency sweeps and nonlinear signatures in the Oldenburg experiments support a richer interpretation than a peak in one forced case (Messmer et al., 2024). The Delft two-frequency comparison should use phase-coherent response unless equivalent synchronisation evidence is established.
+Fixed-bottom meandering literature offers competing but compatible perspectives. Dynamic wake meandering models describe displacement driven by large atmospheric structures (Larsen et al., 2008). Laboratory work by Biswas and Buxton identifies rotor-operating-point-dependent coherent dynamics and interactions involving the nacelle and tip-vortex system (Biswas and Buxton, 2024a). Their later turbulent-inflow experiments find a turbine-related origin of near-wake meandering even when imposed turbulence length scales are smaller than the rotor (Biswas and Buxton, 2026). These results caution against treating all low-frequency wake movement as passive atmospheric advection, while remaining specific to the tested inflow and downstream extent.
+Bourhis et al. extend this comparison across thrust coefficients, turbulence intensities and integral scales, finding that stronger meandering need not imply a larger mean wake width because entrainment and displacement respond differently (Bourhis et al., 2025). This resolves an apparent conceptual conflict: an atmospheric displacement mechanism and an intrinsic wake instability can coexist and dominate different measures or positions. Platform motion supplies a further organised input. It can excite a receptive wake, displace the source directly, or interact with the turbulent background; the presence of any one effect does not eliminate the others.
+Li and Yang's resolvent-based framework separates motion-to-loading from loading-to-wake response and predicts motion-specific coherent structures (Li and Yang, 2024). Its value is a testable distinction between the input's spatial symmetry and the wake's selective amplification. Its limitation is dependence on a chosen mean state and effective viscosity, with nonlinear saturation outside a purely linear prediction. Comparing measured complex harmonic fields, rather than only amplitudes, would provide a stronger test: phase and component relationships discriminate responses that can look similar in a mean-deficit map.
+Recent far-wake work adds subharmonics to the picture. Hubert et al.'s 2026 preprint reports a subharmonic surge response under turbulent inflow using hot-wire and stereo-PIV diagnostics (Hubert et al., 2026). It remains under review as of the search date. Its relevance is methodological: conditioning only on one motion period may erase alternating-cycle structures. A residual after single-period averaging can therefore contain organised dynamics. Before interpreting residual energy as random turbulence, one should inspect subharmonics, sidebands, cycle-to-cycle modulation and the stability of phase relationships.
+Tip vortices and the transition from organised wake to turbulence
+The helical tip-vortex system is an important source of near-wake organisation, but it is not the only coherent structure. Mutual-induction theory and simulations identify instability modes in which neighbouring vortex turns move out of phase and pair (Sarmast et al., 2014). Lignarolo et al.'s experiments connect tip-vortex instability with changes in turbulent mixing (Lignarolo et al., 2015). These fixed-rotor studies establish a physically plausible route from altered vortex spacing to transition. They do not establish that all platform-induced recovery follows that route, particularly when a coherent large-scale motion itself transports momentum.
+Kleine et al. show that platform motions can excite predicted helical-vortex instabilities and that lower forcing frequencies may organise interactions among several vortices (Kleine et al., 2022). Vortex-method studies of floating turbines also reveal strong dependence on motion regime and rotor-wake interaction, including conditions far from conventional operation (Ramos-García et al., 2022a). Their interpretation is most transferable where the model resolves circulation release and subsequent vortex deformation adequately. Viscous core growth, turbulent dissipation and ambient turbulence may be represented differently from an experiment, so a visually similar vortex pattern is not a quantitative validation of its lifetime.
+Li, Yu and Sarlak provide a consequential alternative explanation. Their LES attributes improved recovery under surge primarily to organised advection associated with surge-induced periodic structures, rather than an increase in instability-generated turbulence (Li et al., 2024). This does not imply that instability or turbulence is absent. It distinguishes the term responsible for an incremental recovery benefit from mechanisms already active in the baseline. The difference from a breakdown-centred interpretation must be tested through decomposed transport and energy terms rather than resolved by choosing the most persuasive vortex visualisation.
+Vorticity magnitude alone cannot identify a vortex because strong shear also produces vorticity. Swirling strength or other velocity-gradient criteria help distinguish local rotational structure, but each has threshold and resolution dependence; the classical vortex-identification analysis makes this limitation explicit (Jeong and Hussain, 1995). Squared swirling strength should retain its correct dimensions, and thresholds must be normalised consistently across cases. Loss of an isosurface can result from diffusion, deformation, filtering, out-of-volume motion or reduced sampling. It is not automatically topological breakdown, nor does an increase in core radius alone prove turbulent destruction.
+For the Delft dataset, quantitative evidence could combine core circulation, radius, detection probability, trajectory continuity, and conditional spectra across a threshold range. A minimum separation between two projected cores is not sufficient evidence of leapfrogging; three-dimensional trajectories should distinguish passage, reconnection-like loss of identity and simple projection overlap. Because downstream volumes were acquired separately, they cannot be joined into trajectories of the same material vortex. A transition location would instead be a statistical distribution inferred from repeated local events, with censoring where vortices leave the observed domain.
+The draft's proposed association between earlier coherence loss and smaller mean deficit would be useful if both quantities are defined independently and accompanied by uncertainty. It would still not isolate causation: loading, forcing amplitude and background turbulence can alter both. More persuasive evidence would show a reproducible sequence within each volume, compatible changes in transport, and robustness across motion conditions. If these tests cannot be completed, the article can still make a substantial contribution by documenting the phase and modal organisation while presenting vortex breakdown as an unresolved interpretation.
+Coherent and residual momentum transport
+Triple decomposition writes velocity as uᵢ = Uᵢ + ũᵢ(φ) + uᵢʺ, separating a time mean, a repeatable phase-conditioned fluctuation and a residual. The organised-wave framework supplies the conceptual foundation (Reynolds and Hussain, 1972). With consistent averages and zero conditional residual mean, the total covariance satisfies Rᵢⱼ = ⟨ũᵢũⱼ⟩ + ⟨uᵢʺuⱼʺ⟩. The coherent covariance is part of the ordinary time-averaged Reynolds stress. Calling every contribution to that stress turbulence obscures the distinction between repeatable transport and fluctuations not predicted by the imposed phase.
+The covariance identity should be checked numerically on the retained samples. Unequal phase occupancy, interpolation and phase-dependent missing particles can leave finite cross terms when the coherent and residual fields use different averaging weights. Moreover, estimating the coherent waveform from the same finite set of cycles introduces sampling noise into its variance. Held-out-cycle prediction or cycle-based resampling can assess repeatability, although neither reconstructs unobserved flow. Reporting this closure check is more informative than assuming that a visually smooth phase average is statistically exact.
+The 2025 experiments by Messmer et al. directly connect motion-induced coherent structures with increased transverse Reynolds-stress gradients and examine their weakening as inflow turbulence rises (Messmer et al., 2025). This is the closest precedent for the planned stress analysis. The remaining opportunity is therefore not discovery that coherent stresses matter. It is a spatially richer surge-pitch comparison, with three velocity components and local gradients, linked to independently assessed coherent organisation. Such measurements can reveal directional asymmetries that scanned profiles cannot fully resolve, provided their spatial coverage and derivative uncertainty are retained in the interpretation.
+Outside the rotor-force region, the incompressible, time-averaged streamwise momentum equation in Cartesian coordinates may be written Uⱼ∂ⱼU = −ρ⁻¹∂ₓP − ∂ⱼRₓⱼ + ν∂ⱼ∂ⱼU, with repeated indices summed and statistically stationary averaging assumed. In the manuscript's convention, x is streamwise, y vertical and z lateral. The transverse stress contributions are therefore −∂ᵧRₓᵧ and −∂zRₓz. They must not be labelled using another paper's vertical coordinate without conversion. Each can be separated into coherent and residual parts, allowing a signed assessment of local streamwise momentum redistribution.
+A large stress magnitude does not necessarily imply a large acceleration: the equation contains its spatial divergence. A nearly uniform stress transports momentum through a region without producing a large local divergence. Conversely, strong gradients can produce adjacent accelerating and decelerating zones that partly cancel over an aperture. Maps should therefore show the signed terms and their spatial support, not only maxima or absolute values. An area integral of a transverse divergence reduces to boundary fluxes; boundaries cutting through a shear layer can strongly affect the inferred contribution.
+A stress-gradient analysis is not a closed momentum budget if mean cross-stream advection, streamwise normal-stress gradients, pressure gradients or other terms are absent. Pressure recovery may be important close to the rotor, and open-jet background development adds spatial variation. Dividing a transverse stress divergence by mean streamwise velocity is an approximate contribution to a streamwise recovery rate only after the omitted terms and the averaging procedure are justified. It should be called a measured contribution or diagnostic, not the total cause of wake recovery.
+The apparent contrast between organised advection in phase-conditioned LES and coherent Reynolds stresses in time-averaged experiments partly reflects different averaging operations (Li et al., 2024; Messmer et al., 2025). Advection by the phase-dependent velocity contains products that appear as coherent stresses after averaging over phase. The two descriptions can therefore represent related transport while differing in the equations and domains evaluated. A genuine physical disagreement would remain if consistently defined residual transport or vortex-transition measures differed under matched conditions. The useful task is to translate the decompositions before comparing verbal conclusions about mixing.
+Momentum transport also differs from irreversible scalar mixing and from the energy cascade. Coherent engulfment can bring high-momentum fluid into an aperture without directly measuring small-scale homogenisation. Similarly, a downstream decline in coherent kinetic energy and a rise in residual fraction do not establish energy transfer between them. Transport through the measurement boundary, production from the mean, pressure work, dissipation and phase decorrelation can all change those quantities. Biswas and Buxton's mode-resolved energy analysis illustrates why explicit budget terms, rather than modal energy rankings, are needed to discuss exchanges (Biswas and Buxton, 2024b).
+Turbulence loading and the interpretation of conflicting findings
+Inflow turbulence both assists baseline recovery and perturbs the coherent response to motion. Consequently, the moving and fixed wakes can converge as turbulence rises even if the moving wake still contains a measurable phase-conditioned signal. The relevant comparison is incremental recovery relative to the baseline under the same inflow, rather than absolute recovery alone. A signal can remain statistically detectable while contributing little to the mean momentum balance. Conversely, a weak spectral peak may coexist with a redistributed mean flow after coherent structures have lost phase repeatability.
+Turbulence intensity alone is not a sufficient inflow descriptor. Integral scales, spectral content, anisotropy and shear determine which wake motions are forced and which gradients are disrupted. Gambuzza and Ganapathisubramani demonstrate the importance of inflow characteristics for wake development (Gambuzza and Ganapathisubramani, 2023). Bourhis et al. show distinct effects of intensity and length scale over an extended downstream range (Bourhis et al., 2025). The difference between near-wake transition and far-wake spreading explains why statements such as more turbulence means more mixing need a location and a defined measure.
+Loading is an equally consequential confounder. Schulz et al. find markedly different surge responses across operating points and acknowledge that thrust and tip-speed-ratio effects were not fully separated (Schulz et al., 2026). A reduced mean deficit under motion can partly arise from a changed mean thrust; a stronger coherent wake can partly arise from a larger thrust oscillation. Both are physically meaningful, but neither is a pure test of downstream receptivity. Comparisons should retain measured mean load, coherent load amplitude and phase, not assume their constancy from identical nominal rotor speed or matched hub velocity.
+Measurement methods create another layer of apparent disagreement. A hot wire gives long, well-resolved temporal records at sparse points; planar PIV captures spatial patterns but misses derivatives normal to its plane; volumetric PTV measures all components over a finite volume with coverage-dependent reconstruction. A porous disc resolves forcing of a deficit and shear layer without blade rotation, while a rotating model introduces discrete vorticity and support interference. Aubrun et al.'s disc-rotor comparison supports deliberate use of simplified models for selected wake questions rather than unrestricted interchangeability (Aubrun et al., 2013).
+The Delft draft states that background fluctuation energy is much smaller than wake fluctuation energy and then suggests the background does not influence the results. That inference is too strong. A comparatively small perturbation can alter instability onset, and the baseline wake already responds to the same background. Separate background and wake records also cannot be subtracted as independent additive turbulence sources without further assumptions. The measured background should instead constrain interpretation: the experiment isolates low-turbulence behaviour while acknowledging the open-jet increase in ambient fluctuations downstream.
+There is therefore no single contradiction between recovery-positive and recovery-neutral studies. Some differences are physical, involving loading, forcing symmetry and background spectra. Others arise from observing different regions or metrics. A convincing synthesis must preserve genuinely unresolved disagreements, particularly the relative importance of vortex disruption and coherent advection, while avoiding the opposite error of treating every discrepancy as fundamental physics. Matched nondimensional conditions and harmonised diagnostics are prerequisites for stronger cross-study conclusions.
+Numerical evidence and what it can establish
+Simulations provide complete velocity and pressure fields and controlled variation of forcing, making them valuable for testing experimental interpretations. Their evidential strength depends on the quantities validated. Matching rotor thrust validates an integrated response but not necessarily tip-vortex circulation or breakdown. Matching mean deficit does not validate coherent phase, residual stresses or modal structure. An appropriate comparison to the Delft data would reproduce the physical rotor, support geometry where relevant, measured motion and background conditions, then apply the experimental masks and filters to the numerical fields before comparing diagnostics.
+Actuator discs are suited to large-scale loading and wake-deflection questions but do not generate a blade-resolved helical vortex system. Actuator lines represent distributed rotating loads, yet force smoothing, spatial resolution and airfoil data determine effective vortex cores and instability growth. Eddy viscosity can suppress coherent amplification, while numerical dissipation can mimic early coherence loss. Free-vortex methods retain clear filament dynamics but require assumptions for core regularisation, diffusion and turbulent interaction. The paired floating-turbine vortex studies show their value for connecting wake changes to downstream loads, alongside these modelling limitations (Ramos-García et al., 2022b).
+The September 2026 article by Amaral et al. compares surge, sway, roll, pitch and yaw using LES of the scaled DTU rotor in a wind-tunnel domain. It links wake morphology to tip and root vortex-trail development and explicitly discusses confinement and actuator-line sensitivity (Amaral et al., 2026). Its high-frequency surge case recovers less effectively despite increased fluctuation intensity, an important counterexample to equating larger fluctuations with greater recovery. This is a closer current reference than their earlier discussion manuscript. Its paired frequency-amplitude cases must still be compared through actual nondimensional inputs rather than the words low and high. The published analysis strengthens the case for measuring three-dimensional transition, while making a general claim to the first combined spectral and vortex analysis untenable.
+Additional evidence comes from Mian et al.'s numerical study of pitch and roll, which investigates coherent wake structures and their dependence on motion amplitude (Mian et al., 2025). This should be classified as numerical evidence, not a wind-tunnel measurement merely because a model turbine is studied. Tandem-rotor simulations by Li et al. and by Hu et al. extend the question to interacting moving rotors and, in the latter case, an atmospheric boundary layer with elastic actuator lines (Li et al., 2025b; Hu et al., 2026). Such studies can evaluate downstream performance and loads that single-rotor PTV cannot directly establish, but their predictions remain conditional on structural, controller and inflow modelling.
+Model validation should progress from motion and loading to local phase-conditioned velocity, then to stress and vortex statistics. Agreement across that chain is stronger than agreement in one end metric. It also identifies where disagreement originates. If loads agree but coherent velocity does not, wake propagation or receptivity is implicated; if coherent velocity agrees but residual covariance does not, turbulence modelling or experimental reconstruction becomes more relevant. This hierarchy helps use the PTV dataset as a diagnostic benchmark without requiring every modelling approach to resolve scales outside its intended representation.
+Connections with dynamic wake control and downstream response
+Fixed-bottom dynamic control provides evidence that periodic aerodynamic forcing can alter recovery deliberately. Munters and Meyers connect optimisation with unsteady induction and identify periodic vortex-ring shedding as a useful first-row mechanism (Munters and Meyers, 2017; Munters and Meyers, 2018). The helix approach instead uses individual blade pitch to generate rotating transverse loading (Frederik et al., 2020). Tomographic-PIV experiments by van der Hoek et al. resolve the associated wake behaviour and downstream performance (van der Hoek et al., 2024). These studies are relevant because they connect input symmetry, coherent structure and transport, not because their optimal controls can be copied directly to a moving platform.
+Surge resembles collective induction forcing in that both can modulate axial loading, but surge also translates the source and changes relative velocity. Pitch resembles a combination of induction and tilt forcing, but its distributed rigid-body velocity has no exact equivalent in a fixed-disk control signal. Dynamic yaw and the helix approach similarly differ from platform yaw and roll in their orientation and loading histories. Brown et al.'s control study targets tip-vortex instability through blade pitch and rotor-speed actuation (Brown et al., 2022). It provides a mechanism-specific comparison that should be separated from large-scale pulsing or meandering control.
+A more recovered wake is not necessarily a better operating environment. Coherent velocity modulation can increase cyclic loading, particularly if a receiving rotor moves relative to the arriving disturbance. The 2026 NETTUNO tandem experiments show this power-load trade-off and weaker effects under irregular wave-induced motions than under selected sinusoidal cases (Fontanella et al., 2026a). The September 2026 tandem-motion preprint additionally examines the effect of relative surge phase on downstream loads and aerodynamic damping (Fontanella et al., 2026b). Its conclusions remain provisional, but it underscores the importance of relative phase and convection delay.
+These findings constrain the application claims of a single-rotor wake study. The Delft measurements can establish the velocity disturbances available to excite a downstream turbine within the sampled domain. They cannot directly establish net farm power, fatigue benefit, optimum spacing or control profitability. Those require downstream rotor response, operating-point changes and structural dynamics. The strongest practical contribution is a better-resolved description of the flow input to such models, including its coherent and residual components, rather than a general recommendation to exploit floating motion for energy gain.
+What the present measurements can add
+Time-resolved volumetric PTV offers a combination of simultaneous spatial structure and three-component velocity that complements sparse probes and planar measurements. Helium-filled soap bubbles enable large measurement volumes, while dense reconstruction methods can recover velocity fields from particle tracks (Scarano et al., 2015; Schneiders and Scarano, 2016). Reconstruction nevertheless introduces a spatial transfer function. Velocity accuracy does not directly determine gradient accuracy; derivative-based vortex and stress diagnostics need their own uncertainty treatment, as emphasised more generally in velocimetry uncertainty analysis (Sciacchitano, 2019).
+The ten-second recordings provide approximately twenty cycles at 2 Hz and fifty at 5 Hz. Thousands of images therefore do not imply thousands of statistically independent motion cycles. Phase-bin uncertainty should account for correlation, and gradients should be tested against bin size, smoothing and spatial masking. Mean-filling missing POD samples is equivalent to setting their fluctuations to zero and can alter energy estimates if coverage varies with phase. A common spatial mask assists comparison but does not remove this bias. The draft appropriately notes several such limitations; they should remain visible in the final methods and conclusions.
+POD ranks variance under a chosen spatial inner product. A leading quadrature pair can represent a harmonic response, but two modes do not prove two vortices or propagation. SPOD offers frequency-specific coherent structures for statistically stationary data and has a well-defined relationship to other modal frameworks (Towne et al., 2018). With short recordings, however, spectral resolution and the number of independent blocks compete. SPOD should add a resolved question, not merely a second mode plot. Phase-conditioned POD reconstruction already provides a useful route to identifying how much of an energetic subspace is repeatable with motion.
+The draft's existing modal analysis supports a concentrated low-frequency response through intermediate volumes and a weaker, less predictably phase-conditioned response downstream. Its held-out-cycle check is particularly valuable, although the spatial modes themselves were obtained from the complete recording. Independently computed bases and station-dependent support prevent direct interpretation of changes in rank as energy transfer between the same physical modes. Likewise, a vertically dominated pair within the upper-half volume is not a complete-wake symmetry classification. These restrictions refine the contribution rather than diminish it.
+The conservative gap is the incomplete experimental linkage, under controlled surge and pitch kinematics, between spatially resolved coherent wake organisation and the transport processes accompanying changes in measured recovery. Existing work already establishes motion-induced coherence, stress contributions, modal behaviour and vortex modification separately or in related configurations. The present paper can extend that evidence through a common volumetric dataset and a careful comparison at matched hub-velocity amplitude. The contribution presently supported is the joint mean, phase, energy and POD characterisation; decomposed stress gradients, quantitative vortex-transition measures and irregular-motion robustness should be added to the claim only when their analyses are complete.
+
+Supporting evidence table
+Search and status cutoff: 10 October 2026. St denotes fD/U∞ unless a different definition is stated. A is single-sided displacement amplitude; β = 2πfA/U∞. Values marked NE were not reliably extracted from the accessible source, rather than necessarily being absent from the paper. F means relevant full-text sections were examined; A means interpretation is restricted to a publisher or institutional abstract and verified metadata. P denotes a preprint. Numerical findings are not presented as experimental measurements.
+Study
+Method and coverage
+Motion and inflow conditions
+Wake diagnostics
+Main evidence and limits
+Access
+Rockel et al., 2014
+Model-turbine wind-tunnel experiment
+Pitch; complete motion matrix NE
+Wake velocity and turbulence
+Early direct experimental evidence that pitch changes the wake. Exact effect sizes and forcing-to-response comparisons require the full methods; no universal recovery gain inferred here.
+A
+Rockel et al., 2017
+Wind tunnel with active-grid turbulent inflow
+Free pitch response, rather than a prescribed sinusoid
+Wake development and POD
+Reports displacement of energetic wake regions. Free response and mean inclination complicate attribution to a single harmonic forcing mechanism.
+A
+Fu et al., 2019
+Rotating model; PIV and hot wires
+Imposed pitch and roll; motion amplitudes extend beyond Delft's small pitch angles
+Mean flow, fluctuations and turbine power spectra
+Motion alters wake and power fluctuations; roll gives the lowest measured symmetry-plane momentum deficit among tested cases. A symmetry-plane result is not a full-wake momentum integral.
+A
+Fu et al., 2020
+Model turbines in uniform arrays
+In-phase and out-of-phase pitch and roll
+Array response
+Establishes relative motion phase as an experimental variable. Detailed wake and power statistics were not extracted; not used to support quantitative farm benefits.
+A
+Fontanella et al., 2021
+UNAFLOW 2.38 m rotor, airfoil and wake campaign
+Prescribed surge; St 0.05–1.904 across campaign; TI about 2%; fixed rpm/pitch per operating point
+Loads, hot-wire spectra and near-wake PIV
+Links airfoil, rotor and wake validation. Near-tip periodic energy and vortex travel speed change with surge. Full campaign range does not mean all cases have every wake diagnostic.
+F
+Fontanella et al., 2022a
+1:100 IEA 15 MW rotor; conditions representing two floating systems; probes at 2.3D
+Surge, sway, roll, pitch and yaw; wave-frequency wake cases; smooth inflow
+Loads, mean/phase velocity and fluctuation energy
+Slightly lower axial velocity and generally lower fluctuation energy with motion. Some periodic signals lack detectable centre displacement; proposed root-vortex mechanism remains unconfirmed.
+F
+Fontanella et al., 2022b
+Wind-tunnel wake-flow experiment
+Prescribed surge
+Periodic wake-velocity response
+Supports motion-frequency disturbances convected in the wake. Sparse velocity measurements do not identify complete three-dimensional vortex topology.
+A
+Belvasi et al., 2022
+Porous-disc model; transverse stereo-PIV beyond 8D
+Prescribed motions in modelled atmospheric boundary layer
+Wake-centre behaviour, mean and dynamic metrics
+Limited effects on time-averaged far-wake measures coexist with motion-related dynamics. No blade-generated tip vortices are represented. Full text retrieval was blocked in this review.
+A
+Schliffke et al., 2024; Schliffke et al., 2026
+Porous disc; hot-wire rake at 4.6D and 8D
+Surge, heave, pitch; idealised and broadband inputs; idealised range roughly St 0.1–0.4
+Velocity spectra and mean wake
+Motion signatures depend on direction, forcing and station. Use corrected estimated C_T = 0.65, not 0.5. Point spectra and non-rotating representation limit vortex interpretation.
+F
+Messmer et al., 2024
+D = 0.58 m MoWiTO; motorised platform and hot-wire measurements
+Surge/sway; TI about 0.3%; TSR about 6; C_T about 0.8–0.86
+Recovery, spectra and spatiotemporal dynamics
+Frequency-selective pulsing/meandering and nonlinear interactions; recovery-positive bands differ by direction. Low-turbulence forcing study, not free platform response.
+F
+Messmer et al., 2025
+Same model; two facilities; three-component probes and broader inflow campaign
+St 0.3 or 0.38; A/D 0.01, 0.017 or 0.024; TI 1.1–5.8%
+Triple decomposition, coherent structures and stress gradients
+Direct experimental link between coherent transport and recovery; diminishing incremental effect with increasing turbulence. Coverage is scanned rather than a simultaneous whole-wake volume.
+F
+Fontanella et al., 2025
+1:75 DTU 10 MW rotor; hot-wire measurements at 3–5D
+St 0.3, 0.6, 1.2; axial apparent-velocity amplitude ratios 2.5–15%; TI about 1.5%; yaw up to 3°
+Loads, phase-resolved wake velocity and TI
+Strong periodic response with limited mean-deficit change over observed range. Coupled surge-sway and roll-pitch tested. Farther-downstream recovery remains unmeasured.
+F
+Hubert et al., 2025
+Porous disc; stereo-PIV at 8.125D
+Heave A/D 0.03, St 0.09; surge 0.06, 0.11; pitch 4°, St 0.14 and 0.28; marine ABL
+Phase averaging with kernel smoothing; fixed and moving frames
+Distinguishes displacement from area/velocity modulation. Turbulent inflow and simplified rotor limit comparison with rotating near-wake PTV.
+F
+Duan et al., 2025
+Theory and model-turbine experiment
+Pitch; frequency, angular amplitude and pivot-radius ratio are explicit parameters
+Power and wake
+Demonstrates need for pitch geometry in nondimensional comparison. Detailed motion and uncertainty tables unavailable here; no numerical effect size adopted.
+A
+Fan and Liu, 2025a; Fan and Liu, 2025b
+Structured wind-tunnel experiments; Stewart platform in coupled study
+Isolated pitch/surge and coupled pitch-surge; different inflow turbulence conditions
+Wake dynamics, periodicity and mixing-related measures
+Important coupled-motion evidence. Publisher full texts were inaccessible; exact parameter matching and detailed mechanism claims remain unverified here.
+A
+Fan et al., 2026
+Wind-tunnel experiment
+Isolated pitch/surge and coupled motion; full matrix NE
+Turbulence, spectra and coherent structures
+Already combines several diagnostics proposed for the Delft study. Abstract-level access prevents independent assessment of its causal interpretation.
+A
+Fan and Liu, 2026
+Wind-tunnel experiment
+Individual and coupled heave and pitch; quantitative matrix NE
+Multiscale wake dynamics
+Extends experimental coverage beyond axial motion. Detailed conditions and decomposition procedure must be checked before quantitative comparison.
+A
+Schulz et al., 2026
+Wind-tunnel surge sweep; wake profiles to 10D
+St extended to about 7; β examples 0.04/0.08; varied TSR and thrust; low and turbulent inflow
+Recovery versus forcing and operating point
+Thrust sensitivity and a new response just below blade passing. C_T and TSR effects not independently separated; high-frequency result is not a universal low-frequency optimum.
+F
+Hubert et al., 2026
+Porous-disc wake; hot wires and stereo-PIV
+Harmonic surge under turbulent inflow
+Spectra, coherence and POD
+Reports a subharmonic response. Still under review; one-cycle conditioning may omit alternating-cycle organisation. Detailed assessment here is limited to the preprint abstract.
+A P
+Taruffi et al., 2026
+TU Delft D = 1.2 m rotor; 3D-PTV, about 0.6–5.1D
+Surge/pitch, St 0.6/1.5, β 0.1; U∞ 4 m/s, 480 rpm; low turbulence
+Deficit, TI, Reynolds stress, vorticity and swirl
+Direct conference predecessor; already includes transport-related and vortex visualisations. Quantitative phase decomposition and validated breakdown metrics are distinct extensions.
+F
+Present supplied draft
+Time-resolved volumetric 3D-PTV; five independently acquired volumes; mainly upper wake
+Same main sinusoidal matrix; smaller amplitudes and wave-induced cases listed but not yet analysed in results
+Mean/phase fields, coherent/residual energies, PSD and three-component POD
+Existing results support phase and modal organisation. Stress-gradient results, quantitative vortex transition and wave/lower-amplitude conclusions are planned. Ten seconds gives 20 or 50 cycles; incomplete spatial support.
+Supplied
+Fontanella et al., 2026a
+Moving upstream rotor and fixed downstream rotor, spacing 3–5D
+Sinusoids and prescribed irregular wave-induced motion; low turbulence
+Downstream power and dynamic loads
+Recovery-related gains can accompany cyclic loads; irregular-motion effects are weaker in tested cases. Ceiling proximity complicates ranking vertical versus lateral motion.
+F
+Fontanella et al., 2026c
+Two physical rotors coupled to real-time platform/mooring/hydrodynamic models
+Aerodynamic feedback active; low turbulence
+Platform response and aerodynamic loads
+Relevant two-way wake-platform coupling. Published TORQUE paper replaces its earlier arXiv version; abstract examined here, not a complete validation of latency or filtering.
+A
+Fontanella et al., 2026b
+Two 1:150 DTU rotors with prescribed tandem surge
+Reduced frequency 0.12–0.48; relative motion phase varied
+Loads, damping, wake velocity and power
+Strong phase dependence of downstream aerodynamic response. Under review, not freely responding turbines; abstract-level synthesis.
+A P
+Bossuyt et al., 2023
+Scaled floating farm, 12 turbines; PIV around third-row wake
+Wind-wave excitation; dynamic ratios guide relaxed geometric scaling
+Conditional wake deflection and power correlations
+Wave, motion and wake timing interact at array scale. Scaling choices deliberately depart from strict geometric/Froude similarity. Full article access limited.
+A
+Angelou et al., 2023
+Full-scale 6 MW Hywind Scotland turbine; two nacelle lidars
+Operational atmospheric inflow; analysed TI 3.3–6.4% and two wind-speed bands
+Mean wake profiles, recovery and spread, chiefly 3–8D
+No additional spread attributed to measured motion. Scanning and spatial averaging cannot resolve all near-wake coherent dynamics.
+F
+Li et al., 2022
+LES plus linear stability analysis
+Side-to-side forcing; sensitive St roughly 0.2–0.6; amplitudes include 0.01D and 0.04D
+Wake-centre motion and amplification
+Strong response under low turbulence; nonlinear amplitude dependence. Numerically controlled conditions, not proof of universal offshore lock-in.
+A
+Kleine et al., 2022
+Spectral-element actuator-line simulations and vortex stability theory
+Six-DOF kinematic framework; rotation-based frequency ratios
+Perturbation growth and vortex interaction
+Links forcing to helical-vortex instability; strongest pairing near f/f_rot = 1.5 in the studied setting. Must not confuse this ratio with St.
+A
+Li et al., 2024
+Full-scale rotor LES with actuator lines
+Harmonic surge; laminar and turbulent inflows; velocity ratio and angular-frequency k_D
+Phase-conditioned structures and energy entrainment terms
+Attributes incremental recovery to organised advection rather than increased residual turbulence. Model/filter and averaging conventions matter when comparing experimental Reynolds stresses.
+F
+Li and Yang, 2024
+Motion-to-forcing model plus bi-global resolvent, compared with LES
+Surge, sway, yaw; varied turbulence
+Complex coherent wake response and receptive frequencies
+Separates input loading from wake amplification. Linearised mean-flow framework and calibrated effective viscosity limit nonlinear predictions.
+A
+Ramos-García et al., 2022a; Ramos-García et al., 2022b
+Vortex solver coupled to multibody dynamics; IEA 15 MW
+Moving rotor and downstream turbine; laminar and turbulent conditions across two papers
+Rotor states, wake recovery and downstream response
+Resolves motion-dependent vortex interactions and downstream implications. Core regularisation and turbulent-flow representation differ from LES and PTV.
+A
+Amaral et al., 2026
+LES/actuator line of 1:75 rotor within wind-tunnel cross-section
+Surge, sway, roll, pitch, yaw; paired St/amplitude regimes; uniform inflow, constant rpm
+Radial probes, recovery, spectra, Q and vortex-trail merging
+Provides current peer-reviewed multi-motion comparison. High-frequency surge is an adverse-recovery outlier; confinement and smearing sensitivity qualify interpretation.
+F
+Mian et al., 2025
+Numerical investigation of model-rotor wake
+Pitch and roll; amplitude variation
+Coherent flow structures
+Relevant directional comparison and evidence against a diagnostics-only novelty claim. Classified as numerical, not an experiment; complete methods inaccessible.
+A
+Li et al., 2025a
+LES with actuator lines
+Smooth inflow; A/D 0.01–0.04, St examples 0.2–1, TSR 7 in amplitude sweep
+Vortex evolution, mean and unsteady wake
+Extends heave parameter coverage. Exact sensitivity to numerical resolution and filtering was not independently assessed.
+A
+Li et al., 2025b; Hu et al., 2026
+Dual surging rotors; Hu et al. use elastic actuator-line LES in ABL
+Relative rotor motions; varied surge frequency
+Wake interaction, power and, for Hu et al., fatigue-related loads
+Connect flow response to downstream consequences. Detailed effect sizes omitted because full texts were not available.
+A
+Sarmast et al., 2014; Lignarolo et al., 2015
+Fixed-rotor vortex stability calculations and wake experiments, respectively
+Rotating tip-vortex systems without platform forcing
+Pairing, instability and mixing
+Foundational mechanism for a breakdown hypothesis. Transfer to motion-driven wakes requires demonstrating the relevant instability and transport, not visual resemblance alone.
+A
+Biswas and Buxton, 2024a; Biswas and Buxton, 2024b; Biswas and Buxton, 2026
+Fixed-model-turbine PIV; coherent/modal analyses
+TSR and turbulence variation; 2026 TI about 1.3–14%, length scales below about 0.2D
+Coherent modes and energy budgets
+Nacelle/tip-vortex/meandering interactions and explicit energy-exchange diagnostics. Restricted inflow scales and observation region limit universal meandering claims.
+F for 2026; A for 2024
+Bourhis et al., 2025
+Fixed rotating model across broad inflow conditions
+C_T 0.5, 0.7, 0.9; TI about 1–11%; integral scales about 0.1–2D
+Wake width, recovery, spectra and meandering
+Intensity and length scale affect near/far wake differently. More meandering is not equivalent to larger mean width or faster entrainment.
+F
+Munters and Meyers, 2017; Munters and Meyers, 2018
+LES and optimal/dynamic induction control
+Fixed turbines with time-varying induction
+Wake structures and farm power
+Periodic ring shedding motivates a pulsing analogy. Platform translation and rotor-control response are absent from that analogy.
+F for 2018; A for 2017
+Frederik et al., 2020; van der Hoek et al., 2024
+Helix simulations and wind-tunnel tomographic-PIV validation
+Dynamic individual blade pitch on fixed support
+Rotating wake structures and downstream power
+Relevant volumetric coherent-wake precedent. Distributed control forcing is not dynamically identical to platform roll, pitch or yaw.
+A
+Brown et al., 2022
+Free-vortex wake model and Fourier stability analysis
+Harmonic pitch/rotor-speed control
+Tip-vortex instability response
+Mechanism-targeted control comparison. Numerical instability growth is not a measured full-scale recovery or fatigue benefit.
+A
+
+What is already supported in the supplied manuscript
+Analysis
+Present status
+Appropriate contribution language
+Mean deficit and radial/annular summaries
+Results and figures present; some draft checks remain
+Characterises measured mean wake differences; full-disk inference is conditional on coverage and symmetry.
+Phase-resolved velocity and deficit pulsing
+Results present
+Resolves a repeatable motion-related response and its spatial variation.
+Triple decomposition of fluctuation energy
+Results present
+Separates coherent and residual variance; does not demonstrate transfer between their energy budgets.
+Spectra and three-component POD
+Results present, including phase-conditioned coefficients and held-out-cycle diagnostics
+Quantifies energetic organisation and repeatability on the retained support.
+SPOD
+Mentioned as a possible method; no completed results shown
+Do not promise completed SPOD in the introduction.
+Coherent/residual Reynolds shear stresses and gradients
+Planned by the author; not demonstrated in supplied results
+Add transport-contribution language only after completing and checking the analysis.
+Vortex strength, radius, trajectories and breakdown location
+Proposed plots and expected outcomes
+Present as hypotheses; no established breakdown or leapfrogging claim yet.
+Lower-amplitude and irregular wave-induced cases
+Listed and outlined, with no completed comparative results shown
+Experimental campaign scope, not demonstrated robustness.
+Bibliographic and access notes
+The review's shared bibliography gives the verified DOI and full title for every cited study. Full-text access was strongest for the central WES papers, Messmer's JFM studies and the institutional copy of Li, Yu and Sarlak. The TORQUE predecessor was inspected through an author-hosted full-text rendering after publisher/repository PDF retrieval failed. Several Elsevier papers were accessible only through primary publisher abstracts or institutional records; these limits are consequential for exact case matching and prevent a definitive ranking of proposed mechanisms.
+The 2025 Amaral discussion paper is not treated as the current journal contribution: a later article was published in WES on 11 September 2026. The Hubert and tandem-synchronisation discussion papers remain labelled as preprints. The supplied manuscript's bibliography contains only Messmer et al. (2024), so the reference expansion is substantial; its unfilled method citations should be completed separately from the introduction.
+
+Shared verified reference list
+Amaral, R., Houtin-Mongrolle, F., von Terzi, D., Laugesen, K., Deglaire, P., and Viré, A.: Dynamics of floating-wind-turbine wakes in a wind tunnel setup, Wind Energy Science, 11, 3401–3426, 2026. https://doi.org/10.5194/wes-11-3401-2026
+Angelou, N., Mann, J., and Dubreuil-Boisclair, C.: Revealing inflow and wake conditions of a 6 MW floating turbine, Wind Energy Science, 8, 1511–1531, 2023. https://doi.org/10.5194/wes-8-1511-2023
+Aubrun, S., Loyer, S., Hancock, P. E., and Hayden, P.: Wind turbine wake properties: Comparison between a non-rotating simplified wind turbine model and a rotating model, Journal of Wind Engineering and Industrial Aerodynamics, 120, 1–8, 2013. https://doi.org/10.1016/j.jweia.2013.06.007
+Bastankhah, M., and Porté-Agel, F.: A new analytical model for wind-turbine wakes, Renewable Energy, 70, 116–123, 2014. https://doi.org/10.1016/j.renene.2014.01.002
+Bastankhah, M., and Porté-Agel, F.: Experimental and theoretical study of wind turbine wakes in yawed conditions, Journal of Fluid Mechanics, 806, 506–541, 2016. https://doi.org/10.1017/jfm.2016.595
+Belvasi, N., Conan, B., Schliffke, B., Perret, L., Desmond, C., Murphy, J., and Aubrun, S.: Far-Wake Meandering of a Wind Turbine Model with Imposed Motions: An Experimental S-PIV Analysis, Energies, 15, 7757, 2022. https://doi.org/10.3390/en15207757
+Biswas, N., and Buxton, O. R. H.: Effect of tip speed ratio on coherent dynamics in the near wake of a model wind turbine, Journal of Fluid Mechanics, 979, A34, 2024a. https://doi.org/10.1017/jfm.2023.1095
+Biswas, N., and Buxton, O. R. H.: Energy exchanges between coherent modes in the near wake of a wind turbine model at different tip speed ratios, Journal of Fluid Mechanics, 996, A8, 2024b. https://doi.org/10.1017/jfm.2024.581
+Biswas, N., and Buxton, O.: Effect of freestream turbulence on the coherent dynamics of a wind turbine wake, Journal of Fluid Mechanics, 1037, A3, 2026. https://doi.org/10.1017/jfm.2026.11665
+Bossuyt, J., Ferčák, O., Sadek, Z., Meneveau, C., Gayme, D. F., and Cal, R. B.: Floating wind farm experiments through scaling for wake characterization, power extraction, and turbine dynamics, Physical Review Fluids, 8, 120501, 2023. https://doi.org/10.1103/physrevfluids.8.120501
+Bourhis, M., Messmer, T., Hölling, M., and Buxton, O.: Impact of free-stream turbulence and thrust coefficient on wind turbine-generated wakes, Journal of Fluid Mechanics, 1023, A3, 2025. https://doi.org/10.1017/jfm.2025.10788
+Brown, K., Houck, D., Maniaci, D., Westergaard, C., and Kelley, C.: Accelerated Wind-Turbine Wake Recovery Through Actuation of the Tip-Vortex Instability, AIAA Journal, 60, 3298–3310, 2022. https://doi.org/10.2514/1.j060772
+Duan, G., Gattari, D., and Porté-Agel, F.: Theoretical and experimental study on power performance and wake characteristics of a floating wind turbine under pitch motion, Applied Energy, 378, 124767, 2025. https://doi.org/10.1016/j.apenergy.2024.124767
+Fan, S., and Liu, Z.: Experimental investigation of pitch and surge motion effects on wake characteristics of a floating offshore wind turbine, Energy, 331, 136970, 2025a. https://doi.org/10.1016/j.energy.2025.136970
+Fan, S., and Liu, Z.: Wind tunnel investigation of wake dynamics of floating offshore wind turbines under different inflow conditions and pitch-surge coupling, Renewable Energy, 248, 123155, 2025b. https://doi.org/10.1016/j.renene.2025.123155
+Fan, S., and Liu, Z.: A wind tunnel study on multi-scale wake dynamics of a floating wind turbine under individual and coupled heave and pitch motions, Energy Conversion and Management, 352, 121104, 2026. https://doi.org/10.1016/j.enconman.2026.121104
+Fan, S., Liu, Z., and Yu, Z.: Experimental unveiling of the governing mechanisms of platform motion on floating wind turbine wakes: Analysis of turbulence, spectra, and coherent structures, Energy, 345, 140170, 2026. https://doi.org/10.1016/j.energy.2026.140170
+Feist, C., Sotiropoulos, F., and Guala, M.: A quasi-coupled wind wave experimental framework for testing offshore wind turbine floating systems, Theoretical and Applied Mechanics Letters, 11, 100294, 2021. https://doi.org/10.1016/j.taml.2021.100294
+Fontanella, A., Bayati, I., Mikkelsen, R., Belloli, M., and Zasso, A.: UNAFLOW: a holistic wind tunnel experiment about the aerodynamic response of floating wind turbines under imposed surge motion, Wind Energy Science, 6, 1169–1190, 2021. https://doi.org/10.5194/wes-6-1169-2021
+Fontanella, A., Facchinetti, A., Di Carlo, S., and Belloli, M.: Wind tunnel investigation of the aerodynamic response of two 15 MW floating wind turbines, Wind Energy Science, 7, 1711–1729, 2022a. https://doi.org/10.5194/wes-7-1711-2022
+Fontanella, A., Zasso, A., and Belloli, M.: Wind tunnel investigation of the wake-flow response for a floating turbine subjected to surge motion, Journal of Physics: Conference Series, 2265, 042023, 2022b. https://doi.org/10.1088/1742-6596/2265/4/042023
+Fontanella, A., Fusetti, A., Cioni, S., Papi, F., Muggiasca, S., Persico, G., Dossena, V., Bianchini, A., and Belloli, M.: Wake development in floating wind turbines: new insights and an open dataset from wind tunnel experiments, Wind Energy Science, 10, 1369–1387, 2025. https://doi.org/10.5194/wes-10-1369-2025
+Fontanella, A., Cioni, S., Papi, F., Muggiasca, S., Bianchini, A., and Belloli, M.: Experimental investigation of the effects of floating wind turbine motion on a downstream turbine performance and loads, Wind Energy Science, 11, 1821–1851, 2026a. https://doi.org/10.5194/wes-11-1821-2026
+Fontanella, A., Fusetti, A., Muggiasca, S., Dossena, V., and Belloli, M.: Experimental evidence of wake-rotor synchronization and its effects on the aerodynamic response of tandem floating wind turbines, Wind Energy Science Discussions, 2026b. [Preprint; under review on 10 October 2026.] https://doi.org/10.5194/wes-2026-151
+Fontanella, A., Milic, K., Facchinetti, A., Muggiasca, S., and Belloli, M.: Hardware-in-the-loop wind-tunnel testing of wake interactions between two floating wind turbines, Journal of Physics: Conference Series, 3224, 082005, 2026c. https://doi.org/10.1088/1742-6596/3224/8/082005
+Frederik, J. A., Doekemeijer, B. M., Mulders, S. P., and van Wingerden, J. W.: The helix approach: Using dynamic individual pitch control to enhance wake mixing in wind farms, Wind Energy, 23, 1739–1751, 2020. https://doi.org/10.1002/we.2513
+Fu, S., Jin, Y., Zheng, Y., and Chamorro, L. P.: Wake and power fluctuations of a model wind turbine subjected to pitch and roll oscillations, Applied Energy, 253, 113605, 2019. https://doi.org/10.1016/j.apenergy.2019.113605
+Fu, S., Zhang, B., Zheng, Y., and Chamorro, L. P.: In-phase and out-of-phase pitch and roll oscillations of model wind turbines within uniform arrays, Applied Energy, 269, 114921, 2020. https://doi.org/10.1016/j.apenergy.2020.114921
+Gambuzza, S., and Ganapathisubramani, B.: The influence of free stream turbulence on the development of a wind turbine wake, Journal of Fluid Mechanics, 963, A19, 2023. https://doi.org/10.1017/jfm.2023.302
+Hu, X., Duan, G., and Porté-Agel, F.: Impact of surge motion on wake characteristics, power performance and fatigue loads of two tandem floating wind turbines, Applied Energy, 416, 127999, 2026. https://doi.org/10.1016/j.apenergy.2026.127999
+Hubert, A., Conan, B., and Aubrun, S.: Spatiotemporal behavior of the far wake of a wind turbine model subjected to harmonic motions: phase averaging applied to stereo particle image velocimetry measurements, Wind Energy Science, 10, 1351–1368, 2025. https://doi.org/10.5194/wes-10-1351-2025
+Hubert, A., Conan, B., and Aubrun, S.: Experimental investigation of harmonic surge motions on the far wake of a wind turbine model and analysis of a resulting subharmonic wake response, Wind Energy Science Discussions, 2026. [Preprint; under review on 10 October 2026.] https://doi.org/10.5194/wes-2026-41
+Jeong, J., and Hussain, F.: On the identification of a vortex, Journal of Fluid Mechanics, 285, 69–94, 1995. https://doi.org/10.1017/s0022112095000462
+Kleine, V. G., Franceschini, L., Carmo, B. S., Hanifi, A., and Henningson, D. S.: The stability of wakes of floating wind turbines, Physics of Fluids, 34, 074106, 2022. https://doi.org/10.1063/5.0092267
+Larsen, G. C., Madsen, H. Aa., Thomsen, K., and Larsen, T. J.: Wake meandering: a pragmatic approach, Wind Energy, 11, 377–395, 2008. https://doi.org/10.1002/we.267
+Li, Z., Dong, G., and Yang, X.: Onset of wake meandering for a floating offshore wind turbine under side-to-side motion, Journal of Fluid Mechanics, 934, A29, 2022. https://doi.org/10.1017/jfm.2021.1147
+Li, Z., and Yang, X.: Resolvent-based motion-to-wake modelling of wind turbine wakes under dynamic rotor motion, Journal of Fluid Mechanics, 980, A48, 2024. https://doi.org/10.1017/jfm.2023.1097
+Li, Y., Yu, W., and Sarlak, H.: Wake Structures and Performance of Wind Turbine Rotor With Harmonic Surging Motions Under Laminar and Turbulent Inflows, Wind Energy, 27, 1499–1525, 2024. https://doi.org/10.1002/we.2949
+Li, W., Zhao, Z., Dong, G., Liu, Y., Liu, H., Wei, S., Ali, K., Liu, Y., and Ma, Y.: Effects of heave frequency and amplitude on wake evolution of floating offshore wind turbine in smooth flow conditions, Ocean Engineering, 340, 122401, 2025a. https://doi.org/10.1016/j.oceaneng.2025.122401
+Li, Y., Yu, W., and Sarlak, H.: Wake interaction of dual surging FOWT rotors in tandem, Renewable Energy, 239, 122062, 2025b. https://doi.org/10.1016/j.renene.2024.122062
+Lignarolo, L. E. M., Ragni, D., Scarano, F., Simão Ferreira, C. J., and van Bussel, G. J. W.: Tip-vortex instability and turbulent mixing in wind-turbine wakes, Journal of Fluid Mechanics, 781, 467–493, 2015. https://doi.org/10.1017/jfm.2015.470
+Meng, H., Su, H., Qu, T., and Lei, L.: Wind tunnel study on the wake characteristics of a wind turbine model subjected to surge and sway motions, Journal of Renewable and Sustainable Energy, 14, 013307, 2022. https://doi.org/10.1063/5.0079843
+Messmer, T., Hölling, M., and Peinke, J.: Enhanced recovery caused by nonlinear dynamics in the wake of a floating offshore wind turbine, Journal of Fluid Mechanics, 984, A66, 2024. https://doi.org/10.1017/jfm.2024.175
+Messmer, T., Peinke, J., Croce, A., and Hölling, M.: The role of motion-excited coherent structures in improved wake recovery of a floating wind turbine, Journal of Fluid Mechanics, 1018, A23, 2025. https://doi.org/10.1017/jfm.2025.10509
+Mian, H. H., Messmer, T., Stoevesandt, B., and Siddiqui, M. S.: Coherent flow structures in the wake of a model floating wind turbine under pitch and roll motions, Energy, 335, 138212, 2025. https://doi.org/10.1016/j.energy.2025.138212
+Munters, W., and Meyers, J.: An optimal control framework for dynamic induction control of wind farms and their interaction with the atmospheric boundary layer, Philosophical Transactions of the Royal Society A: Mathematical, Physical and Engineering Sciences, 375, 20160100, 2017. https://doi.org/10.1098/rsta.2016.0100
+Munters, W., and Meyers, J.: Towards practical dynamic induction control of wind farms: analysis of optimally controlled wind-farm boundary layers and sinusoidal induction control of first-row turbines, Wind Energy Science, 3, 409–425, 2018. https://doi.org/10.5194/wes-3-409-2018
+Ramos-García, N., Kontos, S., Pegalajar-Jurado, A., González Horcas, S., and Bredmose, H.: Investigation of the floating IEA Wind 15 MW RWT using vortex methods Part I: Flow regimes and wake recovery, Wind Energy, 25, 468–504, 2022a. https://doi.org/10.1002/we.2682
+Ramos-García, N., González Horcas, S., Pegalajar-Jurado, A., Kontos, S., and Bredmose, H.: Investigation of the floating IEA wind 15-MW RWT using vortex methods Part II: Wake impact on downstream turbines under turbulent inflow, Wind Energy, 25, 1434–1463, 2022b. https://doi.org/10.1002/we.2738
+Reynolds, W. C., and Hussain, A. K. M. F.: The mechanics of an organized wave in turbulent shear flow. Part 3. Theoretical models and comparisons with experiments, Journal of Fluid Mechanics, 54, 263–288, 1972. https://doi.org/10.1017/s0022112072000679
+Rockel, S., Camp, E., Schmidt, J., Peinke, J., Cal, R., and Hölling, M.: Experimental Study on Influence of Pitch Motion on the Wake of a Floating Wind Turbine Model, Energies, 7, 1954–1985, 2014. https://doi.org/10.3390/en7041954
+Rockel, S., Peinke, J., Hölling, M., and Cal, R. B.: Dynamic wake development of a floating wind turbine in free pitch motion subjected to turbulent inflow generated with an active grid, Renewable Energy, 112, 1–16, 2017. https://doi.org/10.1016/j.renene.2017.05.016
+Sarmast, S., Dadfar, R., Mikkelsen, R. F., Schlatter, P., Ivanell, S., Sørensen, J. N., and Henningson, D. S.: Mutual inductance instability of the tip vortices behind a wind turbine, Journal of Fluid Mechanics, 755, 705–731, 2014. https://doi.org/10.1017/jfm.2014.326
+Scarano, F., Ghaemi, S., Caridi, G. C. A., Bosbach, J., Dierksheide, U., and Sciacchitano, A.: On the use of helium-filled soap bubbles for large-scale tomographic PIV in wind tunnel experiments, Experiments in Fluids, 56, 42, 2015. https://doi.org/10.1007/s00348-015-1909-7
+Schliffke, B., Conan, B., and Aubrun, S.: Floating wind turbine motion signature in the far-wake spectral content – a wind tunnel experiment, Wind Energy Science, 9, 519–532, 2024. https://doi.org/10.5194/wes-9-519-2024
+Schliffke, B., Conan, B., and Aubrun, S.: Corrigendum to “Floating wind turbine motion signature in the far-wake spectral content – a wind tunnel experiment”, Wind Energy Science, 2026. [Corrigendum, 8 April 2026.] https://doi.org/10.5194/wes-9-519-2024-corrigendum
+Schneiders, J. F. G., and Scarano, F.: Dense velocity reconstruction from tomographic PTV with material derivatives, Experiments in Fluids, 57, 139, 2016. https://doi.org/10.1007/s00348-016-2225-6
+Schulz, C. W., Hölling, M., Peinke, J., and Messmer, T.: Brief communication: A novel wake mixing phenomenon and key parameters for wake recovery of floating wind turbines subjected to surge motions, Wind Energy Science, 11, 3775–3783, 2026. https://doi.org/10.5194/wes-11-3775-2026
+Sciacchitano, A.: Uncertainty quantification in particle image velocimetry, Measurement Science and Technology, 30, 092001, 2019. https://doi.org/10.1088/1361-6501/ab1db8
+Taruffi, F., Novais, F., and Viré, A.: An experimental study on the aerodynamic loads of a floating offshore wind turbine under imposed motions, Wind Energy Science, 9, 343–358, 2024. https://doi.org/10.5194/wes-9-343-2024
+Taruffi, F., Vidal, C. M., Pomaranzi, G., and Viré, A.: Experimental investigation of the effect of floating motion on the wake recovery of a floating wind turbine using particle tracking velocimetry, Journal of Physics: Conference Series, 3224, 082015, 2026. https://doi.org/10.1088/1742-6596/3224/8/082015
+Towne, A., Schmidt, O. T., and Colonius, T.: Spectral proper orthogonal decomposition and its relationship to dynamic mode decomposition and resolvent analysis, Journal of Fluid Mechanics, 847, 821–867, 2018. https://doi.org/10.1017/jfm.2018.283
+van der Hoek, D., den Abbeele, B. V., Simao Ferreira, C., and van Wingerden, J. W.: Maximizing wind farm power output with the helix approach: Experimental validation and wake analysis using tomographic particle image velocimetry, Wind Energy, 27, 463–482, 2024. https://doi.org/10.1002/we.2896

@@ -9,6 +9,34 @@ import numpy as np
 from scripts.plot_integrated_wake_deficit import integrated_wake_deficit
 
 
+def test_saved_combined_run_integrates_case_deficit_without_original_volumes(tmp_path):
+    import csv
+    import json
+    from scripts.plot_integrated_wake_deficit import load_radial_run_integrals
+
+    data = tmp_path / "combined_data.csv"
+    with data.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=["case_key", "source_path", "x_over_d",
+                                                    "r_over_d", "case_deficit", "plotted_value"])
+        writer.writeheader()
+        for x, samples in [(1, [0.2, 0.6]), (2, [0.2, np.nan])]:
+            for r, value in zip([0.125, 0.375], samples):
+                writer.writerow(dict(case_key="SurgeLF", source_path="missing/mean.nc",
+                                     x_over_d=x, r_over_d=r, case_deficit=value,
+                                     plotted_value="nan"))
+    run_path = tmp_path / "run.json"
+    run_path.write_text(json.dumps({"status": "complete",
+        "options": {"rotor_diameter": 4, "radial_bin_width": 1},
+        "inputs": [{"path": "missing/mean.nc", "label": "SurgeLF_1D"}],
+        "outputs": [{"case_key": "combined", "data_csv": "old/location/combined_data.csv"}]}))
+    values, _, _ = load_radial_run_integrals(run_path)
+    assert len(values) == 2
+    assert np.isclose(values[0].wake_deficit, 0.5)
+    assert values[0].valid_points is None
+    assert np.isnan(values[1].wake_deficit)
+    assert values[1].valid_radial_bins == 1
+
+
 def _write_mean(path, label, x_values, y_values, z_values, u_values, vector_count=None):
     path.parent.mkdir(parents=True)
     u = np.asarray(u_values, dtype=np.float64)

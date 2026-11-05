@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 from pathlib import Path
 import sys
@@ -101,38 +102,63 @@ def calculate_components(source, loaded):
     return coherent
 
 
-def plot_profiles(rows, output):
+def plot_profiles(rows, output, absolute=False, side_by_side=False):
     plt.rcParams.update({"font.size": 11, "pdf.fonttype": 42, "svg.fonttype": "none"})
-    fig, ax = plt.subplots(figsize=(10, 5.8), layout="constrained")
-    for case in CASES:
-        for component, color, marker, _ in COMPONENTS:
-            for station in sorted({r["station_D"] for r in rows}):
-                segment = [r for r in rows if r["case"] == case and r["station_D"] == station]
-                ax.plot([r["x_D"] for r in segment], [r[f"{component}_coherent_percent_of_total"] for r in segment],
-                        color=color, marker=marker, markersize=4, linewidth=1.6,
-                        linestyle="-" if case == "SurgeLF" else "--",
-                        markerfacecolor=color if case == "SurgeLF" else "white")
+    modes = [True, False] if side_by_side else [absolute]
+    fig, axes = plt.subplots(1, len(modes), figsize=(15, 5.8) if side_by_side else (10, 5.8),
+                             squeeze=False, sharex=True, layout="constrained")
+    for ax, panel_absolute in zip(axes.flat, modes):
+        for case in CASES:
+            for component, color, marker, _ in COMPONENTS:
+                for station in sorted({r["station_D"] for r in rows}):
+                    segment = [r for r in rows if r["case"] == case and r["station_D"] == station]
+                    key = f"{component}_coherent_energy" if panel_absolute else f"{component}_coherent_percent_of_total"
+                    ax.plot([r["x_D"] for r in segment], [r[key] for r in segment],
+                            color=color, marker=marker, markersize=4, linewidth=1.6,
+                            linestyle="-" if case == "SurgeLF" else "--",
+                            markerfacecolor=color if case == "SurgeLF" else "white")
+        ylabel = (r"Component coherent energy [m$^2$ s$^{-2}$]" if panel_absolute
+                  else "Component coherent energy / total energy [%]")
+        ax.set(xlabel=r"Downstream $x/D$", ylabel=ylabel, ylim=(0, None))
+        ax.grid(axis="y", alpha=.2)
+        ax.spines[["top", "right"]].set_visible(False)
     handles = [Line2D([], [], color=color, marker=marker, label=label)
                for _, color, marker, label in COMPONENTS]
     handles += [Line2D([], [], color="0.3", linestyle=line, label=label)
                 for line, label in (("-", r"Surge, $St=0.6$"), ("--", r"Pitch, $St=0.6$"))]
-    fig.legend(handles=handles, loc="outside upper center", ncol=3, frameon=False)
-    ax.set(xlabel=r"Downstream $x/D$", ylabel=r"Component coherent energy / total energy [%]", ylim=(0, None))
-    ax.grid(axis="y", alpha=.2)
-    ax.spines[["top", "right"]].set_visible(False)
+    fig.legend(handles=handles, loc="outside upper center", ncol=5 if side_by_side else 3, frameon=False)
     for suffix in ("png", "pdf", "svg"):
-        fig.savefig(output / f"coherent_components.{suffix}", dpi=300)
+        name = "coherent_components_side_by_side" if side_by_side else ("coherent_components_absolute" if absolute else "coherent_components")
+        fig.savefig(output / f"{name}.{suffix}", dpi=300)
     plt.close(fig)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("root", type=Path)
+    parser.add_argument("root", type=Path, nargs="?")
+    parser.add_argument("--from-csv", type=Path, help="Replot saved component energies without reading velocity records")
+    parser.add_argument("--side-by-side", action="store_true", help="Plot absolute and normalized energies in one row")
+    parser.add_argument("--absolute", action="store_true", help="Plot absolute component coherent energies")
     parser.add_argument("--output-folder", type=Path, required=True)
     parser.add_argument("--pod-run", default="pod_energy_valid90")
     parser.add_argument("--exclude-stations", type=float, nargs="*", default=[1.625])
     parser.add_argument("--edge-slabs", type=int, default=1)
     args = parser.parse_args(argv)
+    if args.from_csv is not None:
+        with args.from_csv.open(newline="", encoding="utf-8") as stream:
+            rows = [{key: value if key == "case" else float(value)
+                     for key, value in row.items()} for row in csv.DictReader(stream)]
+        if not rows:
+            parser.error("Component CSV is empty")
+        for row in rows:
+            np.testing.assert_allclose(sum(row[f"{c}_coherent_energy"] for c in "uvw"),
+                                       row["phase_locked_energy"], rtol=1e-9, atol=1e-12)
+        args.output_folder.mkdir(parents=True, exist_ok=True)
+        plot_profiles(rows, args.output_folder, args.absolute, args.side_by_side)
+        print(f"Saved plot from {args.from_csv} to {args.output_folder.resolve()}")
+        return
+    if args.root is None:
+        parser.error("Supply root or --from-csv")
     if args.edge_slabs < 0 or not np.isfinite(args.exclude_stations).all():
         parser.error("Require nonnegative edge count and finite station exclusions")
     if args.output_folder.exists():
@@ -184,7 +210,7 @@ def main(argv=None):
         audit["sources"] = {c: str(p.resolve()) for c, p in groups[station].items()}
         audits.append(audit)
     write_csv(args.output_folder / "coherent_components.csv", rows)
-    plot_profiles(rows, args.output_folder)
+    plot_profiles(rows, args.output_folder, args.absolute, args.side_by_side)
     manifest = dict(cases=list(CASES), strouhal=.6, frequency_hz=2.,
                     excluded_stations_D=args.exclude_stations, edge_slabs_per_end=args.edge_slabs,
                     requested_bounds_D=bounds, volumes=audits,

@@ -90,6 +90,39 @@ def test_missing_case_rejected(tmp_path):
         cli.discover(tmp_path/'flow', tmp_path/'cases', '*/interpolated_velocity.nc')
 
 
+def test_wake_only_50_percent_mask_and_plan(tmp_path, monkeypatch):
+    static = make_source(tmp_path/'cases', 'Static')
+    pitch = make_source(tmp_path/'cases', 'Pitch')
+    flow = make_source(tmp_path/'cases', 'Flow')
+    # An unusable Flow file must not restrict the mask or enter the plan.
+    with h5py.File(flow, 'a') as f:
+        for key in 'uvw':
+            f[key][:] = np.nan
+    # Exactly 50% valid is retained; below 50% is excluded.
+    with h5py.File(static, 'a') as f:
+        for key in 'uvw':
+            f[key][:4,0,1,0] = np.nan
+            f[key][:5,0,1,1] = np.nan
+    monkeypatch.setattr(cli, 'plot_mask', lambda *args: None)
+    output=tmp_path/'preview'
+    cli.main(['prepare','--exclude-flow','--cases-folder',str(tmp_path/'cases'),
+              '--min-valid-fraction','.5','--output',str(output),'--modes','2'])
+    plan=json.loads((output/'plan.json').read_text())
+    assert plan['flow_folder'] is None
+    assert plan['reference_case'] == 'Static'
+    assert {r['case'] for r in plan['groups'][0]['cases']} == {'Static','Pitch'}
+    with np.load(plan['groups'][0]['mask_file']) as f:
+        assert f['support'][0,1,0]
+        assert not f['support'][0,1,1]
+        assert f['support'][1,1,1]  # 5/8 valid in Static
+        assert not f['support'][0,0,1]  # absent in Pitch
+    assert not (pitch.parent/'pod_common_valid50_modes2').exists()
+    calls=[]
+    monkeypatch.setattr(cli, 'run_pod', lambda source, output, **kw: calls.append(Path(source).parent.name))
+    cli.run_plan(output/'plan.json')
+    assert set(calls) == {'Static_1D','Pitch_1D'}
+
+
 def test_alignment_linear_field_and_invalid_contributors(tmp_path):
     source = make_source(tmp_path, 'Pitch', (-.5, .5, 1.5))
     coords = dict(z=np.array([0., 1.]), y=np.array([0., 1.]), x=np.array([0., 1.]))

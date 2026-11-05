@@ -8,6 +8,43 @@ from ptv_flow.postprocess import _first_harmonic_from_phase_means
 from scripts.plot_wake_pulsing import is_1p625d_case, reduce_plane, sector_area_weights
 from scripts.view_wake_deficit_modulation import harmonic_fit
 from scripts.plot_wake_pulsing import select_case_frequency_files
+from scripts.plot_wake_pulsing import reduce_annular
+
+
+def test_annular_weights_represent_full_rings_and_require_all_bins():
+    y, z = np.array([.25, .75, 1.25, 1.75]), np.array([-.1, .1])
+    phase = np.arange(8) * 2*np.pi/8
+    values = np.broadcast_to((.2+.02*np.cos(phase))[:, None, None], (8, 2, 4)).copy()
+    values[:, :, 2:] *= 2
+    counts = np.ones_like(values)
+    options = dict(axis_y=0, axis_z=0, radial_bin_width=1, include_below_nacelle=False)
+    dm, _, _, coverage = reduce_annular(values, counts, np.ones(8), y, z, 4, options, .5)
+    np.testing.assert_allclose(dm, 1.75*(.2+.02*np.cos(phase)))
+    assert coverage == 1
+    # Losing one phase excludes those cells for the entire cycle; an empty
+    # inner bin rejects the integral rather than renormalizing the outer bin.
+    counts[0, :, :2] = 0
+    dm, _, _, coverage = reduce_annular(values, counts, np.ones(8), y, z, 4, options, .5)
+    assert np.isnan(dm).all()
+    assert coverage == .75
+
+
+def test_independent_phase_support_recovers_disjoint_sparse_measurements():
+    y, z = np.array([.25, .75, 1.25, 1.75]), np.array([-.1, .1])
+    values = np.full((2, 2, 4), .2)
+    values[:, :, 2:] = .4
+    counts = np.zeros_like(values)
+    counts[0, 0, :] = 1
+    counts[1, 1, :] = 1
+    options = dict(axis_y=0, axis_z=0, radial_bin_width=1, ignore_phase_validity=True)
+    dm, _, _, coverage = reduce_annular(values, counts, np.full(2, 10), y, z, 4, options, .5)
+    np.testing.assert_allclose(dm, [.35, .35])
+    assert coverage == 1
+    # An entirely unmeasured bin still cannot supply a phase value.
+    counts[1, :, :2] = 0
+    dm, _, _, coverage = reduce_annular(values, counts, np.full(2, 10), y, z, 4, options, .5)
+    assert np.isfinite(dm[0]) and np.isnan(dm[1])
+    assert coverage == .75
 
 
 def test_selects_actual_case_frequency_and_rejects_missing_hf_average(tmp_path):

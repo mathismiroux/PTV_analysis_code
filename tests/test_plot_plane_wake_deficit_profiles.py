@@ -1,12 +1,63 @@
 from __future__ import annotations
 
 import subprocess
+import csv
+import json
 import sys
 
 import h5py
 import numpy as np
 
 from scripts.plot_plane_wake_deficit_profiles import load_plane_wake_profile
+from scripts.plot_plane_wake_deficit_profiles import load_radial_run_profiles
+
+
+def test_profiles_from_saved_combined_radial_run(tmp_path):
+    data = tmp_path / "combined_radial_wake_deficit_data.csv"
+    records = []
+    for case, deficit in (("Static", 0.25), ("SurgeLF", 0.15)):
+        for x in (0.1, 0.3, 0.5, 0.7):
+            for radius in (0.01, 0.03):
+                records.append(dict(case_key=case, source_path=f"missing/{case}/mean.nc",
+                                    x_over_d=x, r_over_d=radius,
+                                    case_deficit=deficit if radius == 0.01 else "nan",
+                                    plotted_value=(deficit if case == "Static" else -0.1)
+                                    if radius == 0.01 else "nan"))
+    with data.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(records[0]))
+        writer.writeheader()
+        writer.writerows(records)
+    run = tmp_path / "radial_wake_deficit_run.json"
+    run.write_text(json.dumps(dict(status="complete", options=dict(rotor_diameter=1200),
+                                  inputs=[dict(path=f"missing/{case}/mean.nc", label=f"{case}_1D")
+                                          for case in ("Static", "SurgeLF")],
+                                  outputs=[dict(data_csv=str(data))])))
+    profiles, diameter, _, _ = load_radial_run_profiles(tmp_path, two_planes=True)
+    assert diameter == 1200
+    assert len(profiles) == 4
+    for profile in profiles:
+        assert profile.x_used in (360, 600)
+        np.testing.assert_allclose(profile.profile_coordinate_over_d, [0.01, 0.03])
+        assert profile.wake_deficit[0] == (0.25 if profile.case_key == "Static" else 0.15)
+        assert np.isnan(profile.wake_deficit[1])
+    output = tmp_path / "profiles"
+    subprocess.run([sys.executable, "scripts/plot_plane_wake_deficit_profiles.py",
+                    "--radial-run", str(run), "--output-folder", str(output),
+                    "--two-planes"], check=True, capture_output=True, text=True)
+    assert (output / "radial_wake_deficit_profiles.png").exists()
+    assert (output / "radial_wake_deficit_profiles_run.json").exists()
+
+
+def test_profiles_from_saved_per_case_radial_run(tmp_path):
+    data = tmp_path / "Static_radial_wake_deficit_data.csv"
+    data.write_text("case_key,source_label,x_over_d,r_over_d,wake_deficit,masked_as_downstream_overlap\n"
+                    "Static,Static_1D,0.5,0.1,0,False\n"
+                    "Static,Static_1D,0.5,0.2,0.9,True\n")
+    run = tmp_path / "radial_wake_deficit_run.json"
+    run.write_text(json.dumps(dict(status="complete", options=dict(rotor_diameter=1200),
+                                  inputs=[], outputs=[dict(data_csv=str(data))])))
+    profiles, _, _, _ = load_radial_run_profiles(run)
+    np.testing.assert_allclose(profiles[0].wake_deficit, [0, np.nan], equal_nan=True)
 
 
 def _write_mean(path, label, x_values, y_values, z_values, u_values):

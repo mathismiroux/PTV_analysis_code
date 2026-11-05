@@ -135,7 +135,50 @@ def reduce_plane(deficit, counts, samples, y, z, bounds, min_valid_fraction=0.3,
     return dm, cy, cz, coverage
 
 
-def calculate(path, bounds, diameter, min_valid_fraction, min_coverage, edge_slices, u_inf=None, sector=None):
+def reduce_annular(deficit, counts, samples, y, z, diameter, options, min_valid_fraction):
+    """Measured bin means assigned full annular weights.
+
+    Coverage here is the fraction of prescribed annular weight represented,
+    not the fraction of the disk actually measured. Every bin is required.
+    """
+    if options.get("ignore_phase_validity", False):
+        # Reduce each phase independently, requiring only measured finite data.
+        # Reuse the same annular geometry and all-bin requirement.
+        independent = dict(options, ignore_phase_validity=False)
+        reduced = [reduce_annular(deficit[j:j+1], counts[j:j+1], samples[j:j+1],
+                                  y, z, diameter, independent, 0.0)
+                   for j in range(len(samples))]
+        return (*[np.concatenate([item[k] for item in reduced]) for k in range(3)],
+                min(item[3] for item in reduced))
+    yy, zz = np.meshgrid(y, z)
+    radius = np.hypot(yy-options["axis_y"], zz-options["axis_z"])
+    width, tip = options["radial_bin_width"], diameter / 2
+    required = int(np.ceil(tip / width))
+    edges = np.minimum(np.arange(required + 1) * width, tip)
+    annular_weights = np.diff((edges / tip) ** 2)
+    fractions = np.divide(counts, samples[:, None, None],
+                          out=np.zeros_like(counts, dtype=float), where=samples[:, None, None] > 0)
+    support = np.all(np.isfinite(deficit) & (counts > 0) & (samples[:, None, None] > 0) &
+                     (fractions >= min_valid_fraction), axis=0)
+    if not options.get("include_below_nacelle", False):
+        support &= yy >= options["axis_y"]
+    weights = np.zeros_like(radius)
+    represented = 0.0
+    for k, weight in enumerate(annular_weights):
+        # Match radial-map bins: clip the last weight, not its sampling region.
+        selected = support & (radius >= k * width) & (radius < (k+1) * width)
+        if selected.any():
+            weights[selected] = weight / selected.sum()
+            represented += weight
+    if not np.isclose(represented, 1):
+        empty = np.full(deficit.shape[0], np.nan)
+        return empty.copy(), empty.copy(), empty.copy(), represented
+    dm, cy, cz, _ = reduce_plane(deficit, counts, samples, y, z, None,
+                                min_valid_fraction, weights, 1.0)
+    return dm, cy, cz, represented
+
+
+def calculate(path, bounds, diameter, min_valid_fraction, min_coverage, edge_slices, u_inf=None, sector=None, annular=None):
     with h5py.File(path, "r") as f:
         label = str(f.attrs.get("label", path.parent.name))
         case, _, _ = parse_case_distance(label)
@@ -147,14 +190,29 @@ def calculate(path, bounds, diameter, min_valid_fraction, min_coverage, edge_sli
         # Read one volume at a time; avoid repeatedly decompressing HDF5 chunks.
         deficit = 1 - f["u_phase_mean"][:].astype(float) / velocity
         counts = f["u_phase_count"][:]
+        if annular is not None:
+            selections = []
+            for coordinate in (z, y, x):
+                margin = annular["crop_fraction"] * np.ptp(coordinate)
+                selections.append(np.flatnonzero((coordinate >= coordinate.min()+margin) &
+                                                 (coordinate <= coordinate.max()-margin)))
+            zi, yi, xi = selections
+            deficit = deficit[np.ix_(np.arange(len(phase)), zi, yi, xi)]
+            counts = counts[np.ix_(np.arange(len(phase)), zi, yi, xi)]
+            z, y, x = z[zi], y[yi], x[xi]
         dm = np.full((len(phase), len(x)), np.nan)
         cy, cz = dm.copy(), dm.copy()
         coverage = np.zeros(len(x))
         area, requested_area = (None, None) if sector is None else sector_area_weights(y, z, **sector)
         for i in range(edge_slices, len(x) - edge_slices):
-            d, yc, zc, coverage[i] = reduce_plane(
-                deficit[..., i], counts[..., i], samples, y, z, bounds, min_valid_fraction,
-                area, requested_area)
+            if annular is not None:
+                d, yc, zc, coverage[i] = reduce_annular(
+                    deficit[..., i], counts[..., i], samples, y, z, diameter,
+                    annular, min_valid_fraction)
+            else:
+                d, yc, zc, coverage[i] = reduce_plane(
+                    deficit[..., i], counts[..., i], samples, y, z, bounds, min_valid_fraction,
+                    area, requested_area)
             if coverage[i] >= min_coverage:
                 dm[:, i], cy[:, i], cz[:, i] = d, yc / diameter, zc / diameter
         offset, a, b, amplitude, lag = _first_harmonic_from_phase_means(dm, phase)
@@ -259,6 +317,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("input", type=Path, nargs="?", default=DEFAULT_INPUT)
     parser.add_argument("--output-folder", type=Path, default=Path("outputs/wake_pulsing_sector"))
+    parser.add_argument("--radial-run", type=Path,
+                        help="Use saved radial geometry, crop, bins and valid fraction with phase-mean streamwise velocity; replaces sector geometry and edge trimming")
+    parser.add_argument("--ignore-phase-validity", action="store_true",
+                        help="With --radial-run, use finite cells with positive counts independently at each phase; skip the per-phase minimum valid fraction and shared-cell requirement. Every radial bin is still required.")
     parser.add_argument("--rotor-diameter", type=float, default=1200, help="Same coordinate units as input")
     parser.add_argument("--locations", type=float, nargs="+", default=[1, 2.5, 3.75], help="Selected x/D")
     parser.add_argument("--bounds", type=float, nargs=4, metavar=("YMIN", "YMAX", "ZMIN", "ZMAX"), help="Default: intersection of measured y-z extents across all files")
@@ -277,6 +339,29 @@ def main():
     parser.add_argument("--exclude-1p625d", action="store_true",
                         help="Discard all 1.625D phase-average volumes before calculation")
     args = parser.parse_args()
+    annular = None
+    if args.ignore_phase_validity and args.radial_run is None:
+        parser.error("--ignore-phase-validity requires --radial-run")
+    if args.radial_run is not None:
+        run = json.loads(args.radial_run.read_text(encoding="utf-8"))
+        if run.get("status") != "complete":
+            parser.error("Radial run must be complete")
+        options = run["options"]
+        annular = {key: options[key] for key in
+                   ("axis_y", "axis_z", "radial_bin_width", "crop_fraction", "include_below_nacelle")}
+        annular["ignore_phase_validity"] = args.ignore_phase_validity
+        if not 0 <= annular["crop_fraction"] < .5 or annular["radial_bin_width"] <= 0:
+            parser.error("Invalid radial crop or bin width")
+        args.rotor_diameter = options["rotor_diameter"]
+        args.min_valid_fraction = options["min_valid_fraction"]
+        args.u_inf = options.get("u_inf")
+        args.exclude_1p625d |= options.get("exclude_1_625d", False)
+        args.edge_slices = 0
+        args.window = "rotor-annular"
+        print("Using radial-run crop and annular weighting; no additional edge trimming. "
+              "Input remains phase-averaged streamwise velocity. " +
+              ("Using available cells independently at each phase, without a valid-fraction threshold."
+               if args.ignore_phase_validity else "Valid support is fixed across phases."), flush=True)
     sector = None
     if args.window == "sector":
         if args.bounds is not None:
@@ -319,7 +404,7 @@ def main():
     results = []
     for path in files:
         result = calculate(path, bounds, args.rotor_diameter, args.min_valid_fraction,
-                           args.min_coverage, args.edge_slices, args.u_inf, sector)
+                           args.min_coverage, args.edge_slices, args.u_inf, sector, annular)
         print(f'{result["label"]}: {np.isfinite(result["amplitude"]).sum()}/{len(result["x"])} accepted x slices; saved frequency {result["frequency"]:g} Hz', flush=True)
         results.append(result)
     if not any(np.isfinite(r["amplitude"]).any() for r in results):
@@ -328,9 +413,17 @@ def main():
     settings = {key: str(value) if isinstance(value, Path) else value for key, value in vars(args).items()}
     settings["bounds"] = [float(v) for v in bounds] if sector is None else None
     settings["sector"] = sector
+    settings["annular"] = annular
     settings["case_frequencies_hz"] = CASE_FREQUENCIES
     settings["source_files"] = [str(path) for path in files]
     settings["definition"] = "Area mean of signed deficit on support fixed across phases at each x; support may differ between x and cases. Centroid uses positive deficit in the selected region. Sector coverage is relative to the full geometric sector, including unmeasured area; boundary cell areas use 16x16 midpoint quadrature."
+    if annular is not None:
+        settings["definition"] = "Phase-mean streamwise deficit. Saved radial-run crop and upper-half selection; arithmetic mean of measured cells per radial bin, weighted by (outer^2-inner^2)/R^2. Every bin required. Valid cells fixed across all phases using phase counts, not validity of time-mean speed. Coverage denotes represented annular weight, not measured disk area. Centroids use these same effective weights and describe sampled locations only."
+        if args.ignore_phase_validity:
+            settings["effective_min_valid_fraction"] = 0.0
+            settings["definition"] = settings["definition"].replace(
+                "Valid cells fixed across all phases using phase counts, not validity of time-mean speed.",
+                "Finite cells with positive counts selected independently at each phase; no minimum valid fraction. Spatial support may change with phase. Coverage is the minimum represented annular weight across phases.")
     (args.output_folder / "calculation_settings.json").write_text(json.dumps(settings, indent=2), encoding="utf-8")
     write_csvs(results, args.output_folder)
     plot_results(results, args.output_folder, args.locations, bounds, args.min_harmonic_r2, sector)

@@ -24,6 +24,8 @@ def digest(path):
 def discover(flow_folder, cases_folder, pattern):
     groups, memberships = {}, [set(), set()]
     for root_index, folder in enumerate((flow_folder, cases_folder)):
+        if folder is None:
+            continue
         folder = Path(folder)
         if not folder.is_dir():
             raise ValueError(f'Input folder does not exist: {folder}')
@@ -34,13 +36,15 @@ def discover(flow_folder, cases_folder, pattern):
             if not match:
                 raise ValueError(f'Cannot identify case and downstream volume: {source}')
             case, distance = match[1], float(match[2])
+            if flow_folder is None and case == 'Flow':
+                continue
             group = groups.setdefault(distance, {})
             if case in group:
                 raise ValueError(f'Duplicate {case} at {distance:g}D')
             group[case] = source.resolve()
             memberships[root_index].add(case)
-    if not all(memberships):
-        raise ValueError('Both input roots must contain matching velocity files')
+    if not memberships[1] or (flow_folder is not None and not memberships[0]):
+        raise ValueError('Each supplied input root must contain matching velocity files')
     if memberships[0] & memberships[1]:
         raise ValueError('Case labels must be distinct between flow and case roots')
     expected = memberships[0] | memberships[1]
@@ -214,13 +218,18 @@ def prepare(args):
             or args.oversampling < 0 or args.seed < 0):
         raise ValueError('Invalid POD settings')
     groups = discover(args.flow_folder, args.cases_folder, args.pattern)
+    if args.reference_case is None:
+        args.reference_case = 'Flow' if args.flow_folder is not None else 'Static'
+    if any(args.reference_case not in group for group in groups.values()):
+        raise ValueError(f'Missing grid reference {args.reference_case}')
     for group in groups.values():
         for source in group.values():
             if (source.parent/args.output_subfolder).exists():
                 raise ValueError(f'POD output exists: {source.parent/args.output_subfolder}')
     args.output.mkdir(parents=True)
     plan = dict(version=1, status='preparing', settings=settings, groups=[],
-                flow_folder=str(args.flow_folder.resolve()), cases_folder=str(args.cases_folder.resolve()),
+                flow_folder=str(args.flow_folder.resolve()) if args.flow_folder is not None else None,
+                cases_folder=str(args.cases_folder.resolve()), reference_case=args.reference_case,
                 pattern=args.pattern, output_subfolder=args.output_subfolder,
                 note='Preparation scans velocity and writes masks only. Run is a separate explicit command. '
                      'POD recomputes each case mean; remaining gaps are mean-filled, not gappy-POD reconstructed.')
@@ -244,7 +253,7 @@ def prepare(args):
         lines.append(f'| {g["distance_d"]:g} | {", ".join(r["case"] for r in g["cases"])} | '
                      f'{g["common_voxels"]} | {g["target_voxels"]} | {g["common_grid_fraction"]:.1%} |')
     lines += ['', 'Review each volume mask PNG and the exact source/output paths in plan.json.',
-              'Grid: Flow coordinates cropped to common bounds. Other grids are linearly aligned where needed.',
+              f'Grid: {args.reference_case} coordinates cropped to common bounds. Other grids are linearly aligned where needed.',
               'Coverage denominators refer to the common target grid, not the full original grids.',
               'No temporal synchronization between independent recordings is assumed.',
               'After review, execute the saved settings and masks with:', '', '```powershell',
@@ -306,12 +315,15 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
     preview = commands.add_parser('prepare', help='Scan validity and write masks/review; never runs POD')
-    preview.add_argument('--flow-folder', type=Path, required=True)
+    flow_selection = preview.add_mutually_exclusive_group(required=True)
+    flow_selection.add_argument('--flow-folder', type=Path)
+    flow_selection.add_argument('--exclude-flow', action='store_true',
+                                help='Use wake cases only; ignore Flow and default to the Static grid')
     preview.add_argument('--cases-folder', type=Path, required=True)
     preview.add_argument('--pattern', default='*/interpolated_velocity.nc')
     preview.add_argument('--output', type=Path, required=True, help='New preview directory')
     preview.add_argument('--output-subfolder', help='New folder beside each source; default name follows threshold and mode count')
-    preview.add_argument('--reference-case', default='Flow')
+    preview.add_argument('--reference-case', help='Default: Flow with --flow-folder, Static with --exclude-flow')
     preview.add_argument('--min-valid-fraction', type=float, default=.80)
     preview.add_argument('--modes', type=int, default=100)
     preview.add_argument('--iterations', type=int, default=4)

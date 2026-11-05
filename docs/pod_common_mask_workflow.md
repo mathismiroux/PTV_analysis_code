@@ -6,6 +6,28 @@ mask preparation from execution: `prepare` never calls the POD solver.
 
 ## Prepare and review
 
+To prepare 50%-availability masks using only the wake cases, excluding Flow:
+
+```powershell
+python scripts/pod_common_mask.py prepare `
+  --exclude-flow `
+  --cases-folder "D:\binning64voxel50overlap\outputs\interpolation_x5_t2_t-x-y-z_N10" `
+  --reference-case Static `
+  --min-valid-fraction 0.50 `
+  --modes 100 --iterations 4 --oversampling 15 --seed 0 `
+  --output-subfolder pod_common_wake_valid50_modes100 `
+  --output "outputs/pod_common_wake_valid50_review"
+```
+
+This reads only the cases root and ignores any `Flow_DISTANCE D` entries
+there. It uses the Static coordinates cropped to the shared wake-case bounds.
+All discovered wake-case labels must be present at every station. For the
+experimental root above these are Static, SurgeLF, SurgeHF, PitchLF and PitchHF.
+Preparation writes masks and previews only, not PODs. Dropping Flow and changing
+the reference grid can change the target-grid extent; coverage percentages
+are therefore not necessarily relative to the same denominator as older masks.
+Original 80% masks and PODs are preserved.
+
 From the project root, using the existing paths on disk:
 
 ```powershell

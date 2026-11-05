@@ -61,6 +61,24 @@ def test_radial_wake_deficit_excludes_zero_values(tmp_path):
     assert volume.wake_deficit[0, 0] == 0.5
 
 
+def test_magnitude_deficit_uses_all_mean_components(tmp_path):
+    path = tmp_path / "Static_1D" / "mean.nc"
+    _write_mean(path, "Static_1D", [0], [0, 1, 2], [0], [[[2], [2], [2]]])
+    with h5py.File(path, "r+") as h5:
+        h5["v_mean"][:] = [[[2], [np.nan], [2]]]
+        h5["w_mean"][:] = [[[1], [1], [1]]]
+        h5.create_dataset("u_count", data=[[[4], [4], [4]]])
+        h5.create_dataset("v_count", data=[[[4], [4], [1]]])
+        h5.create_dataset("w_count", data=[[[4], [4], [4]]])
+    volume = radial_average_wake_deficit(
+        path, axis_y=0, axis_z=0, radial_bin_width=5,
+        invalid_samples="nan", require_all_components=False,
+        min_valid_fraction=0.5, u_inf=None, crop_fraction=0,
+        velocity_mode="magnitude")
+    assert volume.counts[0, 0] == 1
+    assert volume.wake_deficit[0, 0] == 0.25
+
+
 def test_radial_wake_deficit_applies_min_valid_fraction(tmp_path):
     mean_file = tmp_path / "Static_1D" / "mean.nc"
     _write_mean(
@@ -285,7 +303,23 @@ def test_crop_discards_edges_before_averaging(tmp_path):
     )
     np.testing.assert_array_equal(volume.x, np.arange(1, 10))
     np.testing.assert_allclose(volume.wake_deficit, 0.25)
-    np.testing.assert_array_equal(volume.counts, np.full((1, 9), 81))
+    np.testing.assert_array_equal(volume.counts, np.full((1, 9), 45))
+
+
+def test_radial_average_excludes_below_nacelle_before_averaging(tmp_path):
+    path = tmp_path / "Static_1D" / "mean.nc"
+    # Deliberately unequal y/z coordinates ensure the vertical axis is used.
+    _write_mean(path, "Static_1D", [0], [9, 10, 11], [-2, 2],
+                [[[1], [2], [4]], [[1], [2], [4]]])
+    options = dict(axis_y=10, axis_z=0, radial_bin_width=5,
+                   invalid_samples="nan", require_all_components=False,
+                   min_valid_fraction=0, u_inf=None, crop_fraction=0)
+    upper = radial_average_wake_deficit(path, **options)
+    assert upper.counts[0, 0] == 4
+    assert upper.wake_deficit[0, 0] == 0.25
+    full = radial_average_wake_deficit(path, **options, include_below_nacelle=True)
+    assert full.counts[0, 0] == 6
+    np.testing.assert_allclose(full.wake_deficit[0, 0], 5 / 12)
 
 
 def test_exclude_distance_and_nondimensional_csv(tmp_path):

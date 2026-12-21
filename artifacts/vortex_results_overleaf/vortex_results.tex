@@ -1,0 +1,69 @@
+% Paste after the Reynolds-stress decomposition results.
+% Requires graphicx and the manuscript's natbib-style citation commands.
+% Citation keys are provided in vortex_references.bib. Reuse your existing keys
+% if these papers are already in your Overleaf bibliography.
+\providecommand{\VortexFigurePlaceholder}[2]{%
+  \IfFileExists{#1}{\includegraphics[width=\linewidth]{#1}}{%
+    \fbox{\parbox[c][35mm][c]{0.9\linewidth}{\centering #2}}}}
+
+\subsection{Vortex encounters and coherent vorticity redistribution}
+\label{sec:vortex_results}
+
+The Reynolds-stress decomposition shows that motion-coherent fluctuations contribute to downward transport of streamwise momentum in the low-frequency wakes. We first examine how the mean vorticity field changes across the near wake, then use the $1D$ trajectories to examine individual vortex encounters. Finally, we compare how the vorticity fields at $1.625D$ and $2.25D$ vary over the LF and HF surge cycles.
+
+\subsubsection{Mean spanwise vorticity}
+
+Figure~\ref{fig:vortex_mean_omega} shows how the mean spanwise vorticity evolves over the first three measurement volumes. In all five cases, negative vorticity is concentrated near the nominal rotor radius at $1D$, with a band of positive vorticity farther inboard. The dashed $\pm0.5$ contours mark the facing edges of these two bands. At $1.625D$, the contours lie closer together for both LF motions than for their HF counterparts. Mean radial separation is $0.067D$ for LF surge and $0.070D$ for LF pitch, compared with $0.108D$ for HF surge, $0.098D$ for HF pitch, and $0.118D$ for the stationary case. This narrower region of weak mean vorticity between the two bands is the clearest difference between LF and HF motion at this station.
+
+The negative band also broadens and weakens downstream. From $1D$ to $1.625D$, the streamwise mean of its radial peak magnitude decreases by approximately $32\%$ for LF surge and $44\%$ for LF pitch, compared with $27\%$ for HF surge and $32\%$ for HF pitch. By $2.25D$, the band is weaker and less sharply defined in all five cases. Together, the smaller contour separation and the weaker peak indicate earlier redistribution of the mean vorticity under LF motion. The mean pattern can reflect both changes in individual cores and changes in where those cores are found.
+
+% Source: artifacts/paper_section31/figures/radial_spanwise_vorticity/
+% radial_mean_omega_z_with_1p625D.csv (1D, 1.625D, and 2.25D for all five cases).
+\begin{figure*}[t]
+  \centering
+  \VortexFigurePlaceholder{figures/vortex_mean_spanwise_vorticity.png}{%
+    Five cases across the first three volumes of mean spanwise vorticity}
+  \caption{Radially averaged signed mean spanwise vorticity from the $1D$, $1.625D$, and $2.25D$ volumes for the stationary turbine and for LF and HF surge and pitch. Each panel represents one case. Adjacent volumes are blended linearly over their shared streamwise extent for display. Vorticity is normalized by $U_\infty/D$. All panels use the same colour scale, and cases share spatial support within each volume in the upper half of the measured wake. Amber dashed lines show the facing branches of the $\pm0.5$ contours within $0.15\le r/D\le0.5$. The gray dashed line marks the nominal rotor radius.}
+  \label{fig:vortex_mean_omega}
+\end{figure*}
+
+\subsubsection{Encounter frequency and local vortex strength}
+
+Tip-vortex pairing and subsequent distortion have been associated with enhanced entrainment in turbine wakes \citep{lignarolo2015tip}. For turbines undergoing prescribed motion, the vortex-sequence model of \citet{wiegant2026momentum} also suggests that interactions among tip vortices can give rise to coherent structures on the scale of the imposed motion. We use the reviewed $1D$ trajectories to compare how often tracked cores exchange streamwise order.
+
+Over ten seconds in the $1D$ volume, we confirmed 14 crossings for the stationary turbine, 33 for LF surge ($St=0.6$), and 34 for HF surge ($St=1.5$).
+
+To check whether the higher crossing count in LF surge could be explained by greater visibility of nearby vortices, we compared how long pairs could be observed in the LF surge and stationary recordings. We considered two cores a pair if they had the same sign of vorticity and were tracked together for at least 16 consecutive frames. For each pair, we added up the time during which its cores were within $0.20D$ of each other in the measurement plane. We included pairs that never exchanged order. Two pairs observed simultaneously for half a second therefore contributed one pair-second. The total was similar for the two cases, at 24.65 pair-seconds for the stationary turbine and 24.96 for LF surge. Over comparable nearby-pair observation times, we observed more than twice as many crossings in LF surge.
+
+The two surge cases had almost the same number of crossings, but their wakes recovered differently. Crossing frequency alone cannot explain that difference.
+
+Figure~\ref{fig:vortex_crossing_lf} illustrates an accepted LF surge encounter. The two tracked cores are initially surrounded by separate projected swirling-strength contours. At the exchange they reach the same streamwise position while remaining separated vertically by $0.062D$. The initially trailing core then moves ahead, demonstrating a local overtake in the measurement plane. The projected contour encloses both cores at the exchange and at the later illustrated times. How the full vortex tubes move relative to one another outside the measurement plane remains unresolved. The encounter analysis establishes the change in streamwise order and leaves the contribution of mutual induction to the overtake undetermined.
+
+The median exchange positions were $x/D=1.196$, $1.142$, and $1.028$ for the stationary, LF surge, and HF surge cases, respectively. For LF surge the shift relative to the stationary case was $-0.054D$, with a within-record 95\% interval of $[-0.163,\,0.103]D$. HF surge had the most upstream median in the observed sample. Earlier observed overtaking therefore offers no explanation for the greater recovery under LF surge. These positions describe exchanges detected within the near-wake measurement window.
+
+Peak $Q$ and local circulation describe different aspects of the detected cores. In the $1D$ volume, the LF surge case had approximately $11\%$ higher peak $Q$ than the stationary case, while local circulation was only $1\%$ higher. At $1.625D$, LF circulation was approximately $15\%$ higher than the stationary reference. The HF estimate at this station was close to the reference and was based on substantially fewer usable snapshots. The circulation measurements thus suggest a stronger local LF vortex signature at $1.625D$. We next examine whether the vorticity field as a whole varies more strongly over the surge cycle in the LF wake.
+
+% Generated with generate_figures.py crossing. See figure_generation.log.
+\begin{figure*}[t]
+  \centering
+  \VortexFigurePlaceholder{figures/vortex_crossing_lf_200.png}{%
+    Four snapshots of Surge LF crossing 8 at 1D, with projected swirling-strength outlines on the mean streamwise velocity}
+  \caption{Projected vortex encounter in the $1D$ LF surge volume. Panels (a)--(d) show snapshots at $t=1.2225$, $1.2725$, $1.3225$, and $1.3450$~s, respectively. The two cores exchange streamwise order in panel (b). Cyan outlines show the projection across the measured lateral extent of regions where instantaneous squared swirling strength exceeds $200~\mathrm{s}^{-2}$. The green and magenta markers locate the initially leading and trailing cores, respectively, in the review plane. The background is the recording-mean streamwise velocity $\overline{u}/U_\infty$ at $z=0$.}
+  \label{fig:vortex_crossing_lf}
+\end{figure*}
+
+\subsubsection{Phase-conditioned vorticity}
+
+The phase-conditioned fields show how vorticity varies over the LF and HF surge cycles (Fig.~\ref{fig:vortex_phase_omega}). At $2.25D$, the upper shear layer exhibits extended regions of positive and negative spanwise-vorticity deviation that change position across the LF surge cycle. The HF deviations are weaker on the same display support. On the central plane, the root-mean-square phase-dependent vorticity over the broader shared upper-wake analysis region was 1.64 for LF surge and 0.86 for HF surge at $1.625D$, and 1.38 and 0.69, respectively, at $2.25D$, after normalization by $U_\infty/D$. At $2.25D$, the correlation between the phase patterns from odd and even cycles was 0.52 for LF and 0.37 for HF. All three measured planes showed a similar amplitude contrast at that station. The $1.625D$ comparison is supported mainly by two planes because of limited shared upper-wake coverage in the outer plane.
+
+The larger phase-dependent deviations under LF surge extend inward from the upper shear layer and coincide spatially with the region of enhanced coherent downward momentum transport identified above. This is consistent with a stronger periodic interaction between the wake and the surrounding shear flow under LF forcing. Simulations have linked surge-periodic vortical structures to enhanced cross-wake advection \citep{li2024harmonic}. The present vorticity maps identify a repeatable, spatially extended response, while the individual encounters establish that overtaking increases under both surge frequencies. Whether successive tip vortices combine into a single larger structure remains unresolved by the phase averages.
+
+% Central-plane maps assembled from the saved 32-bin fields in
+% outputs/figures/surge_vorticity_phase_75overlap/.
+\begin{figure*}[t]
+  \centering
+  \VortexFigurePlaceholder{figures/vortex_phase_vorticity_lf_hf.png}{%
+    Phase-dependent spanwise vorticity over one cycle for LF and HF surge at $1.625D$ and $2.25D$}
+  \caption{Phase-conditioned spanwise-vorticity fluctuation $\widetilde{\omega}_zD/U_\infty$ in fully supported upper-wake strips on the central measured planes at $1.625D$ and $2.25D$. Columns show $0^\circ$, $90^\circ$, $180^\circ$, and $270^\circ$, obtained by periodic linear interpolation between the 32 phase-bin centres. At each station, the upper row shows LF surge and the lower row shows HF surge. The colour scale is shared across cases, phases, and stations. Phase is referenced to the start of each recording.}
+  \label{fig:vortex_phase_omega}
+\end{figure*}

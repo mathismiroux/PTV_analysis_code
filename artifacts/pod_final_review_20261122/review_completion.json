@@ -1,0 +1,18 @@
+{
+  "input_pdf": "C:\\Users\\mathismiroux\\Downloads\\PTV_paper (10).pdf",
+  "input_pdf_sha256": "4ac9b0f7e97c39535f65b072a14b8d28560415d9a6cf062e1633baf907a6d94d",
+  "standalone_pages": 6,
+  "latex_warnings": [],
+  "checked_figures": [
+    "A",
+    "B",
+    "C"
+  ],
+  "test_result": "11 passed",
+  "case_station_datasets": 20,
+  "claim_audit_entries": 29,
+  "raw_velocity_available": false,
+  "full_manuscript_compiled": false,
+  "standalone_compiled": true,
+  "reviewed_pdf_sha256": "17e82db9144b26fd8103860934017b0c8433d3c9334b4d206e276ff89b4604a6"
+}

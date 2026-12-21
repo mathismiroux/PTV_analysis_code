@@ -1,0 +1,1686 @@
+PAGE 1
+Three-Dimensional Near-Wake Aerodynamics of a Floating Wind
+Turbine: Insights from a High-Resolution Experimental Dataset
+Mathis Miroux1, Federico Taruffi1, and Axelle Viré1
+1Delft University of Technology, Aerospace Engineering Faculty
+Abstract. Write the abstract when the analysis is done
+Copyright statement. TEXT
+1
+Introduction
+Floating offshore wind turbines are expected to play a key role in expanding wind energy deployment into deeper waters,
+where wind resources are often stronger and more consistent. However, unlike fixed-bottom turbines, floating wind turbines
+5
+can undergo translations and rotations in six degrees of freedom under wind and wave loading. These motions can modify the
+structure and evolution of the wake, with potential implications for downstream power production, turbine loading, and overall
+wind farm performance. Understanding how platform motion modifies wake behaviour is therefore essential for the accurate
+modelling and design of future floating wind farms.
+Experimental studies have shown that platform motion can modify both mean wake development and unsteady wake dy-
+10
+namics, although pronounced periodic responses do not necessarily coincide with substantial changes in the mean flow. Early
+investigations of pitching and rolling turbines demonstrated changes in wake and power fluctuations (Rockel et al. (2014); Fu
+et al. (2019)), while the UNAFLOW campaign connected imposed surge with rotor aerodynamic response and near-wake mea-
+surements (Fontanella et al. (2021)). More recent experiments have identified conditions under which motion excites coherent
+wake responses and enhances recovery (Messmer et al. (2024)). However, the NETTUNO experiments measured pronounced
+15
+periodic velocity fluctuations alongside comparatively small changes in mean velocity over the observed downstream range
+(Fontanella et al. (2025)). Together, these observations show that mean wake changes and motion-induced periodicity provide
+complementary descriptions of the response to platform motion. This distinction also matters for downstream turbines: tandem
+experiments have shown that prescribed upstream motion can produce measurable downstream load modulation (Fontanella
+et al. (2026); Miroux et al. (2026)). Understanding floating-wind-farm interactions therefore requires characterising both the
+20
+mean wake and the disturbances that persist as the flow propagates downstream.
+Interpreting these differences requires considering the frequency, amplitude and direction of the imposed motion. For si-
+nusoidal surge, xs(t) = As sin(2πfmt), the motion is characterised by the Strouhal number St = fmD/U∞and normalised
+amplitude A∗
+s = As/D, where D is the rotor diameter and U∞the undisturbed inflow velocity. The maximum motion-velocity
+1
+
+PAGE 2
+ratio is then ∆V ∗
+S = 2πfmAs/U∞= 2πStA∗
+s, highlighting the combined influence of frequency and amplitude on the forcing.
+25
+Motion direction introduces a further distinction. Surge imposes the same translational velocity across the rotor, whereas pitch
+changes both the disk orientation and the distribution of motion velocity across it. For small sinusoidal pitch oscillations of
+angular amplitude Θ about a fixed pivot a vertical distance h below the hub, the maximum streamwise hub-velocity ratio is ap-
+proximately ∆V ∗
+P ≃2πfmhΘ/U∞= 2πStΘh/D with Θ expressed in radians. Matching ∆V ∗
+S and ∆V ∗
+P therefore provides a
+common reference for hub-velocity forcing, but does not make the aerodynamic forcing across the rotor identical. Experiments
+30
+and numerical analyses indicate that wake amplification depends on the imposed frequency and motion direction (Messmer
+et al. (2024); Li et al. (2022); Li and Yang (2024)). Comparing surge and pitch across St at a matched maximum hub-velocity
+ratio consequently allows their spatial organisation and downstream persistence to be examined under a consistent measure of
+motion velocity.
+The resulting differences cannot be interpreted from mean velocity and total fluctuation intensity alone, because these statis-
+35
+tics combine several aspects of wake behaviour. Using phase-conditioned stereoscopic PIV behind a porous-disc model Hubert
+et al. (2025) distinguished predominantly vertical wake displacement under heave, wake-area and velocity modulation under
+surge, and a combination of these responses under pitch. These observations illustrate how time averaging can obscure distinct
+forms of wake motion and deformation. Similarly, increased velocity variance does not necessarily indicate stronger residual
+turbulence, since fluctuations repeatable relative to the imposed motion also contribute to the total variance. Duan et al. (2025)
+40
+explicitly separated motion-periodic and residual velocity fluctuations in pitching-turbine experiments, providing a means of
+distinguishing these contributions. Their separation is also relevant to momentum transport: Messmer et al. (2025) quantified
+the contribution of motion-coherent Reynolds shear-stress gradients to enhanced wake recovery under surge and sway. They
+further showed that increasing inflow turbulence reduced the energy of these coherent structures and the recovery enhancement
+relative to a stationary turbine. Thus, organised fluctuations can contribute to wake recovery, but their presence alone does
+45
+not establish the magnitude of that contribution. These findings show why increased fluctuation intensity alone is insufficient
+to explain enhanced wake recovery: the contribution to mean momentum redistribution depends on the correlations between
+velocity components and their spatial gradients. Separating coherent and residual fluctuations therefore helps identify which
+contributions to momentum transport accompany the observed changes in mean wake velocity.
+The transport associated with organised fluctuations raises the question of which wake structures produce it and how plat-
+50
+form motion modifies their evolution. In stationary-turbine wakes, Lignarolo et al. (2015) combined stereoscopic PIV, triple
+decomposition and energy-transport analysis to link tip-vortex pairing and subsequent distortion with increased entrainment
+and turbulent mixing. This provides a physical mechanism through which changes in the rotor-generated vortex system can
+influence wake recovery. Platform motion can alter the spacing and interactions of these vortices, while also generating larger
+structures associated with the imposed motion. In actuator-line simulations of surging rotors, Li et al. (2024) attributed the
+55
+additional recovery primarily to organised advection associated with surge-induced periodic coherent structures, rather than to
+increased turbulence generated by wake instabilities. Together, these studies motivate examining the downstream evolution of
+coherent structures alongside wake statistics to assess the roles of vortex interactions and organised advection.
+2
+
+PAGE 3
+Investigating these mechanisms requires resolving how the unsteady velocity field is organised in space. Stereoscopic PIV
+provides all three velocity components within a measurement plane, whereas time-resolved volumetric 3D-PTV additionally
+60
+resolves their spatial variation throughout a volume. Developments in volumetric velocimetry and velocity-field reconstruction
+have enabled measurements at increasing scales Scarano et al. (2015); Schneiders and Scarano (2016), and tomographic PIV
+has already been applied to dynamically excited turbine wakes van der Hoek et al. (2024). Such measurements allow spatial
+structures to be examined beyond their intersection with a single plane, which is relevant when different motion types or
+forcing frequencies produce similar local fluctuation levels. Complementary analyses characterise this spatial information:
+65
+velocity spectra identify frequency content, proper orthogonal decomposition (POD) identifies energetic spatial modes, and
+phase conditioning isolates the response repeatable relative to the imposed motion. Spectra of the POD temporal coefficients
+further connect the spatial modes to the imposed frequency, its harmonics or broader-band fluctuations. Together, these analyses
+allow the spatial organisation, temporal behaviour and motion repeatability of the measured wake response to be compared.
+Recent work provides a particularly close basis for this comparison. Using 3D-PTV measurements from the same experi-
+70
+mental campaign, Taruffi et al. (2026) reported mean recovery, fluctuation statistics, Reynolds stresses and vortex visualisations
+under prescribed floating motion. Wiegant et al. (2026) examined momentum transport and vortex behaviour for stationary,
+surging and pitching turbines, including the motion Strouhal numbers of 0.6 and 1.5 investigated in the present study. Their
+vortex-sequence interpretation proposes roles for vortex pairing and motion-scale structures while leaving the associated dy-
+namical mechanisms to be demonstrated. Building on these studies, the unresolved question addressed here is how forcing fre-
+75
+quency and motion type jointly determine the three-dimensional organisation and downstream persistence of motion-coherent
+wake fluctuations. Comparisons between lower- and higher-frequency surge and pitch at matched maximum hub-velocity ratios
+provide a controlled basis for examining these dependencies. Mean profiles and local fluctuation levels alone do not establish
+whether the response is spatially concentrated or distributed, which velocity components dominate it, or how much remains
+repeatable relative to the imposed motion.
+80
+The present study addresses these questions using time-resolved volumetric three-dimensional particle tracking velocime-
+try behind a 1.2 m wind turbine mounted on a hexapod in TU Delft’s Open Jet Facility. The principal comparison examines
+prescribed sinusoidal surge and pitch at motion Strouhal numbers of 0.6 and 1.5, with matched maximum hub-velocity ratios,
+against a stationary baseline under low-turbulence inflow. Mean velocity fields, phase-conditioned analysis, coherent and resid-
+ual fluctuation statistics, spectra and proper orthogonal decomposition are combined to determine how forcing frequency and
+85
+motion type affect the spatial distribution, component-wise contributions and downstream persistence of the wake response.
+Complementary comparisons at lower motion-velocity ratios assess amplitude sensitivity, while prescribed wave-induced mo-
+tion cases examine how far the behaviour identified under sinusoidal forcing extends to these motion histories. The contribution
+beyond the earlier campaign analyses is the spatially resolved characterisation of these responses and the separation of their
+motion-coherent and residual contributions. Measurements cover independently acquired volumes between approximately 0.6
+90
+and 5.1 rotor diameters downstream, concentrated in the upper part of the wake; the analysis therefore concerns the resolved
+regions.
+3
+
+PAGE 4
+2
+Methodology
+2.1
+Experimental overview: From the setup to velocity fields
+2.1.1
+Experimental setup
+95
+Short description of experimental setup based on Carlos’s thesis.
+Briefly describe the OJF setup, the 1.2 m rotor, the DTU 10 MW scaled model, the Quanser hexapod, the 3D-PTV system,
+HFSB seeding, camera arrangement, and measurement volumes.
+Mention hypotheses taken, else refer to Torque paper.
+Mention that there is Re equivalence, as mentioned in Messmer et al. (2024). All the cases are equivalent since the average
+100
+thrust is the same across the cases (true ?)
+from Torque paper: The experimental setup consists of a wind turbine scale model mounted on a hexapod robot. The 1.2m
+diameter physical rotor is a 1 : 148 model version of the DTU 10MW operating with a velocity scale of 1 : 3, scaled with
+a performance-scale approach to match the thrust force, and with a modified airfoil (SD7032) suitable for low-Reynolds
+applications such as the present one, where the operating Reynolds number is about 50k. The turbine is mounted on a six-
+105
+degrees-of-freedom parallel kinematics hexapod robot to actuate the floating motions. A detailed description of the hybrid
+setup can be found in Taruffi et al. (2024). The tests are performed in TU Delft’s open jet facility, a closed-circuit open-section
+wind tunnel with a 3m nozzle opening on a 6m wide, 6.5m high, and 13.5m long test section. The flow is uniform and laminar
+with a turbulence intensity spanning from 0.5% at 1m from the nozzle to an evenly spread 2% at 6m inside the measurement
+region. While this increase in turbulence intensity is unavoidable due to the inherent shear-layer development at the exit of the
+110
+wind-tunnel nozzle Lignarolo et al. (2014), measurements of the undisturbed flow allow for quantifying its influence within the
+measurement region. The wake velocity is measured using 3D-PTV with HFSB as tracers Scarano et al. (2015). This technique
+shares similarities with tomographic PIV in terms of optical arrangement and multi-camera acquisition. However, rather than
+relying on a voxel-based reconstruction and spatial cross-correlation, it is purely a particle-based technique. Individual particles
+are identified based on peak intensity in the images and subsequently triangulated to obtain their three-dimensional positions.
+115
+The particle size is about 0.3 −0.4mm and their relaxation time is about 0.01 −0.04ms, giving a frequency response in the
+order of 10kHz. Particle trajectories are reconstructed using iterative particle reconstruction combined with time-resolved
+tracking, allowing direct computation of Lagrangian velocities and the capture of complex, unsteady wake dynamics. The
+method used to reconstruct the particle field velocity is the vortex-in-cell plus method Schneiders and Scarano (2016), due
+to its high spatial resolution and its ability to accurately determine turbulent structures. Four high-speed cameras, mounted
+120
+on a vertical pole and placed perpendicular to the flow, record images at 400Hz for a duration of 10s. Two LEDs aligned
+in the streamwise direction illuminate the tracers from below. This arrangement allows for a field of view of approximately
+1m in streamwise, 0.5m in lateral (centred with the rotor), and 1m in vertical direction, capturing the upper half of the rotor
+and extending by approximately 20% beyond it upwards and downwards. Five volumes are recorded separately by moving the
+measurement downstream and subsequently merging the particle fields. LaVision DaVis software is used for the postprocessing.
+125
+4
+
+PAGE 5
+Measurements counted five volumes, located downstream at distances spanning from 0.6D to 5.1D (covering seamlessly from
+0.6D to 2.6D, from 3.1D to 3.9D, and from 4.3 to 5.1D). Here, 5.1D corresponds to the furthest downstream location for which
+accurate measurements were achievable. Measurements at some intermediate distances were omitted to focus continuously
+on the near-wake region where more dynamics are expected, while also having measurements in the mid-/far-regions. The
+convergence of the measurements is assessed using a running average of the velocity components, and the acquisition time of
+130
+10s, which is limited by the high-speed cameras’ buffer, is found to be sufficient to achieve a statistically converged mean. The
+velocity measurement uncertainty is quantified to be below 3% over the entire domain.
+2.1.2
+Test matrix
+Add test matrix, and explain why A, f, x/D, motion types, as well as volumes chosen.
+Describe the core cases:
+135
+– static baseline,
+– surge, pitch at low and high reduced frequency,
+– reduced-amplitude cases,
+– realistic wave-induced cases.
+Emphasize that low-frequency cases represent rigid-body/floater-dominant motion scales, while high-frequency cases rep-
+140
+resent wave-induced excitation scales.
+from Torque paper: The wind turbine model is operated at rated conditions, with a wind speed of 4m/s and a rotor speed of
+480rpm (the tip-speed ratio is 7.5), generating a measured thrust force of 8.8N, corresponding to a thrust coefficient of 0.79.
+Imposed platform motions are surge and pitch sinusoids at reduced frequencies St = fD/U of 0.6 and 1.5 - corresponding
+to model scale frequencies 2Hz and 5Hz respectively - and amplitudes calculated to obtain a normalised velocity variation at
+145
+the hub ∆V/U of 0.1 (which correspond to: velocity variation ∆V = 0.4m/s; surge amplitudes of 31.8mm at St = 0.6 and
+12.7mm at St = 1.5; pitch amplitudes of 1.57deg at St = 0.6 and 0.63deg at St = 1.5, considering a pitch arm of 1.16m;
+expected amplitudes of quasi-steady thrust and thrust coefficient variation of approximately 1N and 0.09 Taruffi et al. (2024)).
+The reduced frequency of 0.6 is selected to match the pitch natural frequency for a 10MW semi-submersible floating turbine
+and used for both pitch and surge cases to highlight any difference due to the motion type. This is also the reduced frequency
+150
+that previous studies highlight as the most important for wake recovery purposes Fontanella et al. (2025). On the other hand,
+we also explore reduced frequency typical of wave-induced motions, which should lead to St = 1.5 Messmer et al. (2024).
+Moreover, those two frequencies allow for the investigation of motions both inside and outside the quasi-steady behaviour
+region, characterised by reduced frequencies below 1.2 Taruffi et al. (2024). The normalised velocity variation of 0.1 is chosen
+based on Taruffi et al. (2024) and lies on the higher end of the considered values to accentuate the motion effects on the wake.
+155
+Although larger than what is expected from wave-induced motions, the same value is used with both reduced frequencies to
+keep the thrust variation constant across cases.
+5
+
+PAGE 6
+2.1.3
+From flow-tracers to velocity fields
+What type of analysis was done and why we can do it. Look at how Daan has written it. Compact and nice. Summarize:
+– image acquisition,
+160
+– Shake-The-Box reconstruction,
+– gridded velocity fields,
+Include:
+– Convergence to prove that one can do a phase-locked study (Carlos’ study), not completely sure if you use binning you
+don’t have that much of a shear layer to look at.
+165
+2.2
+Analysis methods: From velocity fields to wake analysis (Can also be in results)
+2.2.1
+Mean wake deficit and turbulence intensity
+The mean wake and fluctuation statistics are evaluated in a fixed coordinate system referenced to the nominal rotor hub, with
+x streamwise, y vertical and z lateral. Distances are normalised by the rotor diameter, D = 1.2m, and the radial coordinate is
+r = (y2 + z2)1/2. The overbar denotes a temporal average over the valid velocity samples at each spatial location. The mean
+170
+streamwise velocity deficit is defined as
+δ(x,y,z) = U∞−u(x,y,z)
+U∞
+,
+(1)
+where u is the streamwise velocity component and U∞is the reference inflow velocity associated with the measurement.
+Motion-induced changes are expressed relative to the stationary reference as
+∆δ = δmoving −δstatic.
+(2)
+175
+Thus, negative values indicate a reduced normalised deficit under imposed motion.
+Before spatial averaging, the outermost 10% of the coordinate span is removed at both ends of each spatial direction.
+Locations with fewer than 50% valid temporal samples are excluded, and non-finite or zero-valued mean streamwise velocities
+are masked. Radial deficit profiles are formed by averaging the retained local deficits with equal spatial-cell weights within
+annuli of width 25mm (∆r/D = 1/48), centred on the nominal rotor axis. Only the measured region at or above hub height
+180
+contributes to these averages. Empty annuli are left undefined. The radial distributions therefore describe the sampled portion
+of the wake; they do not imply axisymmetry or provide measurements of the unobserved part of a cross-section. Each case
+retains its own valid spatial coverage.
+For the radial difference maps, the stationary radial profiles are linearly interpolated in x onto the moving-case coordinates
+within the corresponding measurement volume, using identical radial bins. Transverse maps are evaluated at the retained
+185
+6
+
+PAGE 7
+stationary-grid planes nearest one-third and two-thirds of each cropped volume’s streamwise extent. The moving-case fields
+are linearly interpolated onto the corresponding stationary coordinates before subtraction. Interpolation does not extrapolate
+beyond the measured support or bridge missing samples. Radial deficit line profiles are extracted from the saved radial fields
+at the retained streamwise positions nearest the same fractional locations. The transverse maps and radial TI profiles retain
+only locations strictly above hub height. Independently acquired volumes are treated separately, with no interpolation across
+190
+the unmeasured streamwise gaps.
+An annular-area-weighted mean deficit is used to summarise the radial distributions within the nominal rotor radius:
+⟨δ⟩rotor(x) =
+24
+X
+j=1
+r2
+j,+ −r2
+j,−
+(D/2)2
+δj(x),
+(3)
+where δj is the measured mean deficit in annulus j, and rj,−and rj,+ are its inner and outer boundaries. The 24 annuli cover
+0 ≤r/D < 0.5, and their normalised area weights sum to unity. This quantity is reported only where every annulus contains a
+195
+finite mean; missing annuli are neither filled nor compensated by renormalising the remaining weights. Because each annular
+mean is obtained from incomplete angular coverage, this is an estimate based on the sampled wake rather than a directly
+measured full-disk average.
+The local streamwise turbulence intensity is defined by
+TI(x,y,z) =
+q u(x,y,z,t) −u(x,y,z)
+2
+|u(x,y,z)|
+.
+(4)
+200
+The temporal mean-square fluctuation uses the number of valid samples as its divisor. At least two valid samples and 50%
+temporal coverage are required, and locations with |u| ≤0.01ms−1 are excluded. TI is expressed as a fraction, such that
+TI = 0.10 corresponds to 10%. The difference maps show TImoving −TIstatic, with positive values indicating increased local
+fluctuation intensity. Radial TI profiles are obtained by averaging the retained local TI values in the same 25mm annuli on
+the aligned transverse planes. The local ratio is therefore evaluated before radial averaging. Since the fluctuations are defined
+205
+relative to the temporal mean, TI includes both motion-coherent and residual contributions and does not, by itself, quantify
+residual turbulence or turbulent transport.
+2.2.2
+Phase conditioning and triple decomposition
+Phase conditioning is used to identify the velocity response that is repeatable relative to the prescribed platform motion.
+The triple decomposition provides a common framework for describing its spatial organisation, quantifying its first-harmonic
+210
+amplitude and net deficit modulation, and evaluating its contribution to the total fluctuation energy.
+2.2.3
+Phase-conditioned velocity and decomposition.
+Each acquisition contains 4,000 velocity fields sampled at 400Hz, corresponding to 20 complete forcing cycles at fm = 2Hz
+(St = 0.6) and 50 cycles at fm = 5Hz (St = 1.5). The imposed-motion phase is assigned as
+ϕ(t) =
+ 2πfmt + ϕ0
+
+mod 2π,
+(5)
+215
+7
+
+PAGE 8
+with the experimental phase reference identifying ϕ = 0 as passage through the neutral position with the hub moving upstream.
+Phase is referenced to the platform motion rather than blade azimuth. Each cycle is divided into 32 equal phase bins. At each
+spatial location, the phase-conditioned velocity is obtained by averaging the valid observations assigned to each bin. A velocity
+observation is valid when all three components are finite. The reconstructed velocity fields include the interpolation described
+in the preprocessing section; remaining missing observations are excluded from these averages.
+220
+For velocity component i, the decomposition is
+ui(x,t) = ui(x) + eui(x,ϕ(t)) + u′′
+i (x,t),
+(6)
+where
+eui = ⟨ui⟩ϕ −ui,
+u′′
+i = ui −⟨ui⟩ϕ.
+(7)
+The overbar denotes a temporal average over valid observations, and ⟨·⟩ϕ denotes the phase-bin average. The coherent com-
+225
+ponent includes the complete resolved phase-conditioned waveform, rather than only its first harmonic. The residual contains
+fluctuations not represented by this waveform; it is not identified exclusively with random turbulence. For the streamwise
+component, positive eu indicates a reduced local deficit relative to the temporal mean.
+2.2.4
+Phase-conditioned fields and first-harmonic amplitudes.
+The saved phase-bin means require at least one valid observation and at least 30% of the observations assigned to the corre-
+230
+sponding bin. Additional selection criteria are applied separately to the quantities described below. Radial averages use equal
+spatial-cell weights within 25mm annuli centred on the nominal rotor axis, using the measured region at or above hub height.
+Independently acquired volumes are treated separately.
+For the coherent-field maps in Figure 7, contributing cells must contain more than 50% valid observations in every phase
+bin. Each radial bin requires at least three such cells, with the same cells retained throughout the cycle. Values at 0◦, 90◦,
+235
+180◦and 270◦are obtained by periodic linear interpolation between the 32 phase-bin centres. This interpolation is used for
+displaying the phase-conditioned fields, not for the energy partition defined below. The temporal-mean map uses a separate
+greater-than-50% temporal-validity mask and the same minimum radial-bin cell count. The outermost 10% of the coordinate
+span is removed at each end of all three spatial directions before forming these maps.
+The local first harmonic is estimated by an equal-weight least-squares fit to the accepted phase-bin means:
+240
+⟨ui(x,t)⟩ϕk = ci(x) + ai(x)cosϕk + bi(x)sinϕk + ϵi(x,ϕk).
+(8)
+Here, ci is a fitted intercept; it is not constrained to equal the valid-sample temporal mean. The remainder ϵi describes departures
+from the first-harmonic approximation and is distinct from u′′
+i in Eq. 6. The first-harmonic amplitude is
+Ai(x) =
+q
+a2
+i (x) + b2
+i (x).
+(9)
+For Figure 8, local amplitudes are retained where every phase bin contains more than 50% valid observations and the fit
+245
+satisfies R2 > 0.9. These criteria are applied independently to each component and case. The local amplitudes are calculated
+8
+
+PAGE 9
+before radial averaging, with at least one retained cell required per annulus. Only the streamwise coordinate span is cropped by
+10% at either end for these maps. Amplitudes are dimensional; values expressed relative to the inflow are divided by U∞. The
+coefficient R2 measures agreement with the phase-conditioned waveform, not the fraction of instantaneous fluctuation energy
+explained by the forcing.
+250
+2.2.5
+Phase-dependent deficit modulation.
+The net streamwise modulation is evaluated from the phase-dependent deficit
+δ(x,ϕ) = 1 −⟨u(x,t)⟩ϕ
+U∞
+.
+(10)
+For each case and streamwise position, the contributing cells are restricted to the intersection of the valid saved phase means
+over all 32 bins. Thus, each cell satisfies the 30% phase-bin sampling requirement at every phase. The same cells and spatial
+255
+weights are used throughout the cycle. The 10% crop is applied at both ends of each spatial direction, and only measurements
+at or above hub height contribute.
+Equal-cell averages within the 24 annuli spanning 0 ≤r/D < 0.5 are combined using their normalised annular areas:
+δm(x,ϕ) =
+24
+X
+j=1
+wj δj(x,ϕ),
+wj = r2
+j,+ −r2
+j,−
+(D/2)2
+.
+(11)
+The weights sum to unity. Every annulus must contain at least one retained cell; otherwise, the estimate is unavailable. Missing
+260
+annuli are neither filled nor compensated by renormalising the remaining weights. Because angular coverage is incomplete,
+this quantity estimates the deficit from the sampled upper wake rather than directly measuring a full-disk average. Support is
+fixed across phase but can differ between cases and downstream positions.
+The peak-to-peak modulation shown in Figure 9 is evaluated after spatial averaging:
+App(x) = max
+k
+δm(x,ϕk) −min
+k δm(x,ϕk).
+(12)
+265
+The extrema are taken over the 32 phase-bin values, without interpolation or harmonic-fit filtering. Spatial averaging permits
+local fluctuations of opposite sign to cancel, so App is distinct from a spatial average of local harmonic amplitudes. Phase-
+resolved profiles are taken at the retained planes nearest the indicated streamwise positions.
+2.2.6
+Coherent and residual fluctuation energy
+The energy analysis uses the full phase-conditioned velocity field, rather than its first-harmonic approximation. Each velocity
+270
+component is decomposed as
+ui(x,t) = ui(x) + eui(x,ϕ(t)) + u′′
+i (x,t),
+(13)
+where eui = ⟨ui⟩ϕ −ui and u′′
+i = ui −⟨ui⟩ϕ. The local component energies are
+ktot,i = 1
+2(ui −ui)2,
+kcoh,i = 1
+2
+32
+X
+b=1
+nb
+N eu2
+i (ϕb),
+kres,i = 1
+2(u′′
+i )2,
+(14)
+9
+
+PAGE 10
+where nb is the number of valid observations in phase bin b and N = P
+b nb. Each observation is assigned its corresponding
+275
+phase-bin mean. Using the same valid samples and occupancy weights gives ktot,i = kcoh,i + kres,i. Summation over the three
+velocity components gives the total, coherent and residual fluctuation energies.
+Retained cells contain at least 90% valid three-component observations; moving cases additionally require at least three
+valid observations in every phase bin. The saved energy maps exclude locations with an ill-conditioned sinusoidal-regression
+design, but no harmonic-fit R2 threshold is applied to the energy partition. For the five-case comparison, energy maps are
+280
+aligned to the stationary grid within their overlapping region, without extrapolation, and restricted to a common validity mask.
+The low-frequency component comparison instead uses the shared support of surge and pitch, aligned to the surge grid.
+The energies are averaged with cell-volume weights within streamwise slabs of width ∆x/D = 0.1 and a common transverse
+window. The first and last geometric slabs of each acquisition are excluded. The resulting spatial averages are denoted by K.
+Energy fractions are calculated after spatial averaging as
+285
+Fcoh = 100Kcoh
+Ktot
+,
+Fres = 100Kres
+Ktot
+,
+Fcoh,i = 100Kcoh,i
+Ktot
+,
+(15)
+where the denominator includes all three velocity components. The stationary case provides a total-fluctuation reference and
+is not assigned a platform-motion coherent/residual partition. All averages describe the retained measured region; support can
+differ between the two comparisons and between independently acquired volumes.
+2.2.7
+Sampling sensitivity and interpretation.
+290
+The phase-conditioned estimates are calculated from finite records and can contain sampling variability. The probe-based
+harmonic diagnostics and cycle-resampling evaluation of deficit modulation are reported in the appendix. The latter uses 2,000
+resamples for each of one-, two- and four-cycle blocks, with the same resampled cycles applied at every spatial location within
+an acquisition and the spatial support held fixed. Admissible-resample counts are reported alongside the amplitude ranges;
+insufficient admissible resamples preclude a reliable uncertainty interval under the adopted sampling criterion. Common-
+295
+support comparisons are performed only where physical coordinates coincide, and downstream support checks are confined to
+individual measurement volumes.
+The energy partition describes the contribution captured by the phase-conditioned waveform. A downstream decrease in
+this contribution does not by itself establish an energy-transfer mechanism or enhanced turbulent mixing. All spatial averages
+refer to the measured support, which can differ between independently acquired volumes; these volumes are not joined across
+300
+unmeasured gaps.
+2.3
+Reynolds stresses and coherent momentum transport
+The velocity components (u,v,w) correspond to the streamwise, vertical and lateral coordinates (x,y,z), respectively. Lengths
+are normalized by the rotor diameter D, and velocities by the free-stream velocity U∞. Following the separation of periodic
+and residual fluctuations used in wind-turbine wake studies (Lignarolo et al., 2015; van der Hoek et al., 2024), the velocity in
+305
+10
+
+PAGE 11
+the moving cases is decomposed as
+ui(x,t) = ui(x) + eui(x,ϕ) + u′′
+i (x,t),
+(16)
+where the overbar denotes the temporal mean over valid observations, eui is the departure of the phase-conditioned velocity from
+this mean, and u′′
+i is the residual. Phase conditioning uses 32 bins over the imposed-motion cycle. The coherent component
+therefore includes the resolved phase-bin waveform, rather than only its first harmonic. The residual includes fluctuations not
+310
+resolved by this conditioning and measurement noise, and is not interpreted exclusively as stochastic turbulence.
+Only simultaneous valid observations of all three velocity components are retained. A voxel must contain valid observa-
+tions during more than 50% of the recording and, for moving cases, at least three observations in every phase bin. Existing
+interpolated velocities are included; no additional missing samples are filled during the stress calculation.
+Let N be the number of valid observations at a voxel and nb the number in phase bin b. Using the local occupancy weights
+315
+pb = nb/N, the covariance partitions are
+Rtot
+ij = 1
+N
+N
+X
+n=1
+(ui(tn) −ui)(uj(tn) −uj),
+(17)
+Rcoh
+ij
+=
+32
+X
+b=1
+pb eui,beuj,b,
+Rres
+ij = 1
+N
+N
+X
+n=1
+u′′
+i (tn)u′′
+j (tn).
+(18)
+These definitions give the exact sample identity
+Rtot
+ij = Rcoh
+ij
++ Rres
+ij .
+(19)
+320
+The static reference is assigned only total statistics because it has no imposed-motion phase. Stresses are reported as signed
+velocity covariances normalized by U 2
+∞, rather than as −ρRij. Thus, negative Ruv denotes a downward fluctuating flux of
+streamwise momentum.
+For comparisons, the statistics are linearly interpolated onto the static-case grid within the common measurement extent,
+without extrapolation and requiring supported interpolation nodes. Spatial averages, denoted ⟨·⟩Ω, use clipped cell-volume
+325
+weights on common support. The five-case comparison and the low-frequency surge–pitch comparison use separate common
+masks. Profiles are evaluated in 0.1D streamwise slabs, omitting the end slabs of each acquisition. Two fixed regions are
+considered: an upper band, 0.35 < y/D < 0.65, and an inner-wake region, 0 < y/D < 0.25, both with |z/D| < 0.2. These
+windows do not follow a detected wake boundary. Coverage denotes the supported fraction of the requested region; unsupported
+volumes are not assigned zero stress.
+330
+To quantify cancellation, the positive and negative coherent products are accumulated locally before spatial averaging:
+C+
+uv =
+*X
+b
+pb max(eubevb,0)
++
+Ω
+,
+(20)
+C−
+uv =
+*X
+b
+pb min(eubevb,0)
++
+Ω
+.
+(21)
+11
+
+PAGE 12
+The net-to-gross ratio
+ηuv = |C+
+uv + C−
+uv|
+C+
+uv −C−
+uv
+(22)
+335
+approaches zero when positive and negative contributions cancel.
+Following the momentum-equation approach of Messmer et al. (2025), the transverse stress-gradient contributions are eval-
+uated as
+Gα
+⊥= −D
+U∞u
+∂Rα
+uv
+∂y
++ ∂Rα
+uw
+∂z
+
+,
+α ∈{tot,coh,res}.
+(23)
+These are selected contributions to (D/U∞)∂xu in the stationary mean momentum equation. Central three-point derivatives
+340
+are evaluated using neighbours one and two grid spacings away. A common mask supports both derivative directions and stencil
+widths, with no filling or one-sided derivatives. Division by the local mean streamwise velocity precedes spatial averaging.
+Regional stress uncertainty is assessed using 1000 moving-block bootstrap resamples, with blocks of one, two and four
+forcing cycles. Local temporal and phase means are refitted in each draw, while spatial support remains fixed. The resulting
+pointwise percentile intervals describe within-record variability. Stress-gradient sensitivity is assessed through stencil width
+345
+and spatial support; these sensitivity ranges are not confidence intervals.
+2.3.1
+Vorticity dynamics
+(Carlos/Mathis) Figure: Vortex identification method and trusted domain to convince that the vortex extraction is not arbitrary.
+Example: vortex detection slice Use one representative instantaneous field, probably static case at x/D = 1.5 Plot the squared
+swirling strength. Use a vertical x-z plane at y=0, or better, a maximum-intensity projection over the measured y-extent: then
+350
+we can see the spiral projected
+Overlay detected vortex-core locations as symbols.
+Use a threshold, and play with it to understand what the right one is.
+2.4
+Pooled proper orthogonal decomposition
+Pooled proper orthogonal decomposition (POD) was applied to the instantaneous three-component velocity fluctuations of the
+355
+stationary, LF surge, HF surge, LF pitch and HF pitch cases. Each measurement volume has its own basis, shared across its
+five cases. The comparisons below use the volumes centred at x/D = 1, 2.25, 3.5 and 4.75. The cases were aligned to the
+stationary grid within their common coordinate extent using linear interpolation without extrapolation; all contributing vectors
+had to be valid. The fixed common mask retains voxels with valid vectors in at least 50% of the snapshots in every case.
+Previously interpolated samples count as available. Background-flow measurements do not enter this mask or the pooled basis.
+360
+Each case’s local mean was calculated from its valid observations. Remaining missing samples were replaced by this mean
+before subtraction, giving zero fluctuation. Energies and spectra therefore describe mean-filled fields on retained support, rather
+than a reconstruction of missing turbulence.
+12
+
+PAGE 13
+Let qc(tn) contain all three fluctuation components of case c. With cell-volume weights wq = ∆Vq/P
+q∈Ω∆Vq, repeated
+for each component in the diagonal matrix W , row n of Xc is qc(tn)TW 1/2. The pooled covariance is
+365
+Cpool = 1
+5
+5
+X
+c=1
+XT
+c Xc
+Nc
+.
+(24)
+Each case receives equal statistical weight, with equal snapshot weights within cases. Individual case energies are not nor-
+malised before pooling, so more energetic fluctuations can have greater influence on the basis. The leading 100 modes were
+calculated using a randomised spatial-covariance subspace solver. The spatial modes ϕj are orthonormal under W and ordered
+by pooled energy. Case-specific coefficients are the projections ac,j(tn) = ϕT
+j W qc(tn). Their covariance need not be diagonal
+370
+within an individual case, although spatial orthogonality makes the volume-integrated modal energies additive.
+Using population normalisation throughout, the modal energy and complete fluctuation-energy denominator are
+Ec,j =
+1
+2Nc
+X
+n
+(ac,j(tn) −ac,j)2,
+Kc =
+1
+2Nc
+X
+n
+qc(tn)TW qc(tn).
+(25)
+The denominator Kc includes energy outside the 100 saved modes. It should not be equated with earlier valid-observation
+energy estimates that use different support or missing-data treatment.
+375
+For moving cases, recording phase is θn = (2πfmtn) mod 2π, with fm = 2 and 5Hz for LF and HF, respectively, and zero
+phase offset. This convention does not establish a common physical platform position across acquisitions. Let µc,j,b and nb be
+the coefficient mean and sample count in phase bin b among 32 equal bins. Then
+Ecoh,c,j = 1
+2
+32
+X
+b=1
+nb
+Nc
+(µc,j,b −ac,j)2,
+Eres,c,j =
+1
+2Nc
+X
+n
+(ac,j(tn) −µc,j,b(n))2.
+(26)
+The observed-count weighting gives Ec,j = Ecoh,c,j+Eres,c,j. We distinguish leading-pair concentration Fc,2 = P2
+j=1 Ecoh,c,j/P100
+j=1 Ecoh
+380
+from resolved coherent contribution Gc,100 = P100
+j=1 Ecoh,c,j/Kc. No forcing-phase partition is assigned to the stationary case.
+One-sided coefficient spectra were calculated separately for each recording using Welch’s method, periodic Hann windows
+of four seconds, 50% overlap, and mean removal within each window. The ten-second records provide four segments and
+approximately 0.25Hz bin spacing. The energy spectrum of a selected pair is one half of the sum of its two coefficient spectra.
+For the LF pair, harmonic fits use the instantaneous coefficients, with equal sample weights and an intercept:
+385
+bac,j(t) = b0,c,j + bcos,c,j cos(2πfmt) + bsin,c,j sin(2πfmt),
+R2
+c,j = 1 −
+P
+n(ac,j(tn) −bac,j(tn))2
+P
+n(ac,j(tn) −ac,j)2
+.
+(27)
+Thus, R2 is explained variance of the instantaneous coefficient, not goodness of fit to phase-bin means. The phase is φc,j =
+arg(bcos,c,j −ibsin,c,j); the reported difference is φc,2 −φc,1 wrapped to (−180◦,180◦] under the saved mode-sign convention.
+For leave-one-cycle-out prediction, cycles are indexed by ⌊fmtn⌋. The held cycle is predicted using phase-bin means from
+all other cycles; the baseline uses their temporal mean. For a mode set J, the score is
+390
+QJ = 1 −
+P
+j∈J
+P
+n(ac,j(tn) −bµ(−ℓ(n))
+c,j,b(n))2
+P
+j∈J
+P
+n(ac,j(tn) −a(−ℓ(n))
+c,j
+)2 .
+(28)
+13
+
+PAGE 14
+Errors are accumulated over held samples before forming the ratio. Negative scores indicate poorer prediction than the training-
+record mean. This tests temporal repeatability conditional on a spatial basis fitted to the full recordings; it is not fully held-out
+POD validation, and neighbouring cycles may be dependent.
+The phase-conditioned pair field is eu(2)
+c (x,θ) = P2
+j=1(µc,j(θ) −ac,j)ϕj(x), with periodic linear interpolation between
+395
+phase-bin centres for display. Component energies use full-volume weights and the count-weighted coefficient covariance,
+including cross terms. Unsupported cells remain blank. Approximate high-order eigenpairs, mean filling, finite-record phase
+fitting and changing spatial support between stations limit the interpretation of weak responses.
+3
+Results
+3.1
+Mean wake response and turbulence intensity
+400
+The mean streamwise velocity deficit is first compared between the stationary reference and the four sinusoidal-motion cases
+to establish how motion type and forcing frequency affect the time-averaged wake before examining the associated unsteady
+dynamics.
+Figure 1 presents the radially averaged wake-deficit distribution for the static turbine together with the differences between
+the moving and static cases. The stationary wake exhibits a deficit maximum region near the rotor, with steep radial gradients
+405
+towards its outer edge. Farther downstream, the profile becomes smoother and the maximum shifts towards the wake centre.
+The difference maps reveal that the effect of platform motion depends on both forcing frequency and motion type. The largest
+deviations from the static reference are observed for the low-frequency surge and pitch cases. Although local differences are
+already visible in the first measurement volume, pronounced deficit reductions emerge around x/D ≃2 for the low-frequency
+cases and increase in magnitude farther downstream. For x/D ∈[2,2.5] the strongest deficit reductions occur at intermediate
+410
+radii in r/D ∈[0.2,0.4], while local deficit increases remain near the wake centre and near the outer edge. The high-frequency
+cases generally exhibit smaller departures from the stationary reference within the measured region. However, high-frequency
+surge produces an increased deficit around x/D ≃3.5, particularly at intermediate and outer radii.
+14
+
+PAGE 15
+Figure 1. Radially averaged mean streamwise velocity deficit, δ = (U∞−u)/U∞, for the stationary reference (top row), and differences
+relative to the stationary reference, ∆δ = δmoving −δstatic, for sinusoidal surge and pitch at St = 0.6 and 1.5 (remaining rows). Radial
+averages are calculated from the available measurements about the rotor centre. Negative differences indicate higher mean streamwise
+velocities than in the stationary reference. The black dashed line marks the nominal rotor radius, r/D = 0.5.
+Figure 2 presents transverse sections of the volumetric velocity measurements in coordinates centred on the rotor hub.
+These sections complement the radially averaged distributions by resolving variations within the measured portion of the wake
+415
+cross-section. The stationary reference exhibits approximately concentric deficit contours about the rotor centre, supporting
+radial averaging as a compact description of its dominant spatial structure within the available coverage. The motion-induced
+difference fields retain transverse variations that are not fully represented by the radial averages. Both representations are
+therefore used together, without assuming axisymmetry over the unmeasured portion of the wake.
+The deficit-difference maps below show distinct spatial responses depending on the imposed motion and the downstream
+420
+distance from the rotor. For the low-frequency cases, extended regions of negative deficit difference occur beyond x/D ≃3,
+indicating higher mean streamwise velocities than in the stationary reference across much of the measured area.Two features
+15
+
+PAGE 16
+Figure 2. Transverse sections of the mean streamwise velocity deficit for the stationary reference (top row) and deficit differences relative to
+the stationary reference for sinusoidal surge and pitch (remaining rows). Columns correspond to the downstream locations indicated above
+each panel. Coordinates are referenced to the rotor hub, with y vertical and z lateral. Only the measured portion of each cross-section
+is shown; blank regions indicate locations without retained measurements. Negative differences indicate a reduced deficit relative to the
+stationary reference. The dashed arc marks the nominal rotor radius. The black dashed line marks the nominal rotor radius, r/D = 0.5.
+are apparent in the near wake. First, at x/D = 2.13 and 2.36, the low-frequency cases exhibit reduced deficits over a broad
+region between the wake centre and outer shear layer, consistent with Figure 1. Second, two distinct arcs of increased wake
+deficit remain visible in the tip-vortex region for the planes located at x/D ∈{0.88,1.11}. Their location is consistent with
+425
+the nominal tip region, but their association with changes in the vortex system requires examination of the instantaneous or
+phase-resolved flow.
+To further examine these differences more quantitatively, radial wake-deficit profiles are extracted at selected downstream
+locations, as shown in Figure 3. The near-wake profiles exhibit an off-axis maximum, whereas the downstream profiles have
+their largest deficits near the wake centre. For the low-frequency cases, the deficit reductions extend towards smaller radii
+430
+downstream, most clearly for surge in the final measurement volume. For example, at x/D = 2.13 and r/D = 0.30, the sta-
+tionary deficit is δ = 0.65, compared with 0.61 for surge and 0.57 for pitch at St = 0.6. The corresponding deficit differences
+16
+
+PAGE 17
+are therefore ∆δ = −0.04 and −0.08. The larger local reduction for pitch shows that the relative effectiveness of the two
+low-frequency motions depends on both downstream distance and radial position.
+Figure 3. Radially averaged mean streamwise velocity-deficit profiles for the stationary reference and sinusoidal surge and pitch at St = 0.6
+and 1.5. Profiles are shown at the downstream locations indicated above each panel and are calculated from the available measurements about
+the rotor centre.
+Figure 4 summarises the downstream evolution using an annular-area-weighted average of the radial deficit profiles over
+435
+r/D ∈[0,0.5]. This representation provides a compact comparison of the wake evolution among cases. The averaged deficit
+increases within the first measurement volume and decreases across the subsequent measured regions. Among all cases, low-
+frequency surge exhibits the largest downstream wake recovery, followed by low-frequency pitch, whereas both high-frequency
+cases remain comparatively close to the static reference. The low-frequency motions generally yield lower averaged deficits
+than the static case, particularly in the downstream measurement volumes. The low-frequency surge case exhibits the lowest
+440
+deficit values at the furthest measured locations, while the low-frequency pitch case also remains below the static reference over
+most of the downstream region. The high-frequency cases show smaller departures from the static wake, and the high-frequency
+surge case exhibits a locally larger deficit around x/D ≃3.5.
+Overall, the mean wake analysis indicates that the strongest modifications of the time-averaged velocity deficit occur for the
+low-frequency forcing conditions, whereas the high-frequency motions produce a wake evolution that remains closer to the
+445
+static reference. The spatial redistribution of the deficit suggests differences in the wake recovery process among the motion
+cases. The fluctuation field is examined next to establish whether the mean-deficit changes are accompanied by changes in
+the amplitude and spatial distribution of velocity fluctuations. The TI used here includes both motion-coherent and residual
+17
+
+PAGE 18
+contributions. Although turbulence intensity does not distinguish between coherent and stochastic fluctuations, it provides a
+useful first assessment of how platform motion modifies the fluctuation field.
+450
+Figure 4. Downstream evolution of the annular-area-weighted mean streamwise velocity deficit for the stationary reference and sinusoidal-
+motion cases. The average is calculated from the measured radial profiles over [0,0.5D], using weights proportional to annular area.
+Figure 5 presents the turbulence intensity distributions for the static and moving turbine cases. In the stationary case, TI is
+concentrated in two radial bands in the first measurement volume and increases towards x/D ≃2.25. It starts at low values,
+with some traces of higher TI (up to 10%), forming bands. The outer band lies near the nominal blade-tip radius, while an
+inner band occurs closer to the hub. For the planes around 2.25D, the turbulence intensity increases substantially, with elevated
+turbulence intensity in the same band regions mentioned for the upstream planes. The latter TI bands broaden and become less
+455
+distinctly separated with increasing downstream distance, smoothening out the distribution.
+The largest local TI increases relative to the stationary reference occur around x/D ≃2.25, particularly for the low-
+frequency cases. In these cases, regions that exhibit relatively low turbulence intensity in the static wake become substan-
+tially more fluctuating. At this stage, however, this increase does not distinguish motion-coherent fluctuations from residual
+fluctuations or establish enhanced turbulent mixing. Farther downstream, positive and negative TI differences coexist within
+460
+individual cross-sections, motivating comparison of the radial profiles
+18
+
+PAGE 19
+Figure 5. Transverse planes of turbulence intensity distributions in the wake of the static turbine (top row) and turbulence intensity differences
+relative to the static case, TImoving −TIstatic, for the surge and pitch motion cases. Positive values indicate increased turbulence intensity
+with respect to the static configuration.
+To quantify these observations in more detail, radial turbulence intensity profiles are extracted at each downstream location
+and shown in Figure 6. It shows two near-wake TI maxima in the stationary case, located near r/D ≃0.15 and r/D ≃0.5.
+These maxima gradually become less distinct as the turbulence intensity between the peaks increase with distance. At x/D =
+0.88 and 1.11, all moving cases exhibit higher TI near the outer peak than the stationary reference, with the largest increases
+465
+occurring for the pitch motions. For the planes around 2.25D, the shape of the low-frequency distributions evolves to a broader
+elevated TI region, while the high-frequency cases and the static cases still have a two-peak distribution.This redistribution
+is particularly apparent between the two stationary TI peaks. At x/D = 2.128 and r/D = 0.302, the stationary TI is 0.17,
+compared with 0.21 for surge and 0.26 for pitch at St = 0.6. The corresponding values at St = 1.5 are 0.20 for surge and 0.19
+for pitch. The low-frequency response therefore includes increased fluctuation intensity in the inter-peak region, particularly
+470
+for pitch, rather than solely an increase in the existing peak values. Around x/D ≃3.5, the low-frequency cases generally
+exhibit lower TI in the outer wake than the stationary and high-frequency cases. For the planes present in the last volume, the
+TI distribution is more uniform across the rotor for low-frequency cases, while there is still a gradient for the other cases.
+19
+
+PAGE 20
+Overall, low-frequency forcing produces broader TI profiles around x/D ≃2.25 and reduced outer-wake TI farther down-
+stream.
+475
+Figure 6. Radially averaged turbulence-intensity profiles for the stationary reference and sinusoidal surge and pitch at St = 0.6 and 1.5, at
+the indicated downstream locations. Profiles are obtained by radially averaging the local TI values over the available measurements.
+Taken together, the mean-deficit and TI distributions show that low-frequency surge and pitch produce the most pronounced
+changes in the measured wake. Their reduced downstream deficits are accompanied by a redistribution of TI, rather than a
+uniform increase across the measured region. These statistics do not establish the respective contributions of motion-coherent
+and residual fluctuations, or their roles in momentum transport. The following phase-resolved analysis therefore examines the
+spatial organisation and downstream persistence of the response repeatable relative to the imposed motion.
+480
+3.2
+Phase-coherent wake response
+Phase conditioning is used to determine how the repeatable wake response depends on motion type and forcing frequency at
+matched maximum hub-velocity ratios. The analysis examines the spatial evolution of this response over the motion cycle, its
+local first-harmonic amplitudes, and the resulting modulation of the spatially averaged streamwise deficit.
+The analyses presented in Figs. 7- 9 rely on different data-selection criteria to balance spatial coverage and statistical robust-
+485
+ness. The main requirements adopted for each quantity are summarized in Table 1.
+Low-frequency surge is first used to illustrate the phase-coherent response (Figure 7), following its pronounced downstream
+mean-deficit reduction in section 3.1. Figure 7 presents the radially averaged temporal mean streamwise velocity and coherent
+fluctuations for surge at St = 0.6, corresponding to fm = 2Hz. The coherent fields are shown at phases of 0◦, 90◦, 180◦, and
+270◦. The coherent fluctuations approximately reverse sign over half a cycle. The most pronounced fluctuations occur in the
+490
+20
+
+PAGE 21
+Table 1. Selection criteria applied to the different analyses.
+Quantity
+Main selection
+Figure 7 coherent fields
+More than 50% valid samples in every phase bin; at least three cells per radial
+bin
+Figure 8 harmonic amplitudes
+More than 50% valid samples in every phase bin; R2 > 0.9; at least one cell per
+radial bin
+Figure 9 deficit modulation
+Fixed cells valid across all phases under the stored 30% criterion; every annulus
+represented; no R2 filter
+volumes around x/D = 2.25 and 3.5, where local magnitudes are of order 0.1U∞. A phase-coherent response remains visible
+in the furthest downstream volume, although its magnitude is smaller over the retained radial range.
+Within individual measurement volumes, the displacement of alternating-sign lobes with advancing phase is consistent with
+downstream propagation. A propagation velocity is not inferred here, as this would require a dedicated phase-lag analysis.
+21
+
+PAGE 22
+Figure 7. Phase-coherent streamwise wake response for surge at St = 0.6. The upper panel shows the radially averaged temporal mean
+velocity, u/U∞, and the remaining panels show the coherent fluctuation, eu/U∞, at four phases of the motion cycle. Phase zero corresponds
+to the hexapod passing through its neutral position with the hub moving upstream. Positive fluctuations indicate a reduced local wake deficit
+relative to the temporal mean. Radial averages use the retained measurements in the upper portion of the wake; blank regions indicate
+unmeasured or excluded locations.
+Having illustrated the phase-conditioned response for low-frequency surge, Figure 8 compares its first-harmonic amplitudes
+495
+across both motion types and forcing frequencies. Local amplitudes are retained where the harmonic fit to the phase-bin means
+satisfies R2 > 0.9, before radial averaging. This criterion assesses the shape of the phase-conditioned waveform, rather than
+the fraction of instantaneous variance explained by the harmonic.
+At St = 0.6, both surge and pitch exhibit pronounced harmonic responses in the intermediate volumes. Within 2 ≤x/D ≤
+2.5 and r/D ≤0.5, the radially averaged vertical amplitude reaches approximately 0.18U∞for surge and 0.21U∞for pitch.
+500
+Both maxima occur near x/D = 2.36, but the pitch maximum lies near the nominal blade-tip radius (r/D ≃0.49), whereas the
+surge maximum lies farther inside the sampled wake (r/D ≃0.32). Thus, matching the maximum hub-velocity ratio does not
+produce identical spatial distributions of the coherent response. Over the same region, the corresponding maxima at St = 1.5
+22
+
+PAGE 23
+are substantially smaller, approximately 0.054U∞for surge and 0.041U∞for pitch. The retained spatial coverage becomes
+more discontinuous downstream in the high-frequency cases. Because the validity and fit-quality masks are applied indepen-
+505
+dently to each component and case, excluded regions do not necessarily correspond to the absence of coherent fluctuations;
+establishing this would require a dedicated frequency analysis, which is presented later in the paper.
+The streamwise first-harmonic response extends across the intermediate measurement volumes. Compared with the vertical
+component, its amplitude distribution is less strongly concentrated near the outer part of the sampled wake. As for the vertical
+component, the retained streamwise harmonic amplitudes are generally smaller at St = 1.5 than at St = 0.6. These compar-
+510
+isons describe the retained fields, whose spatial support differs between components and cases.Probe-based assessments of
+harmonic-fit quality and amplitude uncertainty are presented in Appendix A; these diagnostics do not establish uncertainty
+bounds throughout the amplitude maps.
+Figure 8. Radially averaged first-harmonic amplitudes of the streamwise velocity u (left column) and vertical velocity v (right column).
+White regions indicate unavailable or excluded data.
+Figure 9 complements the local amplitude maps by quantifying the variation of the annular-area-weighted wake deficit,
+δm(x,ϕ), over the motion cycle. Its peak-to-peak variation, App, is calculated after spatial averaging. Spatial averaging allows
+515
+fluctuations of opposite sign to cancel, so large local amplitudes need not produce a large modulation of the averaged deficit.
+The net streamwise modulation provides an indication of periodic inflow variations that could affect the aerodynamic loading
+of a downstream turbine.
+23
+
+PAGE 24
+Figure 9. Phase-resolved wake-deficit modulation for surge and pitch at St = 0.6 and 1.5. Left: annular-area-weighted streamwise deficit
+δm(x,ϕ) at the retained planes nearest the indicated downstream positions. Right: peak-to-peak modulation App = maxϕ δm −minϕ δm,
+calculated after spatial averaging over 0 ≤r/D < 0.5. For each case and streamwise position, the same cells and weights are used throughout
+the motion cycle. Estimates require support in every annulus and represent incomplete angular coverage of the upper wake. Spatial support
+may differ between cases and downstream positions; independently acquired volumes remain disconnected.
+The low-frequency cases exhibit greater deficit modulation than the high-frequency cases over the sampled downstream
+range. In the intermediate volumes, pitch at St = 0.6 produces stronger modulation than surge. Near x/D = 2.50, App is
+520
+approximately 0.159 for pitch and 0.087 for surge. Near x/D = 3.23, the corresponding values are approximately 0.183 and
+0.133. The largest sampled values for both low-frequency cases occur around this latter position. The stronger pitch response
+in the intermediate volumes also persists when the comparison is restricted to cells shared by both cases.
+In the final measurement volume, the low-frequency pitch modulation decreases overall, whereas surge increases towards the
+downstream end. Although the surge increase persists when support is fixed across both phase and the supported streamwise
+525
+positions, limited sampling and volume coverage of this case prevents a reliable uncertainty estimate under the adopted validity
+criterion. Consequently, the present measurements do not establish whether it reflects a physical downstream increase in wake
+modulation.
+At matched maximum hub-velocity ratios, the low-frequency cases exhibit larger retained first-harmonic amplitudes and
+greater modulation of the sampled mean deficit than the high-frequency cases. Surge and pitch also differ in the radial location
+530
+of their strongest vertical response, while pitch produces greater net deficit modulation around x/D = 2.5−3.5. This stronger
+modulation does not coincide with the largest downstream mean-deficit reduction, which occurs for surge in the farthest mea-
+24
+
+PAGE 25
+sured region. The results therefore distinguish the magnitude and spatial organisation of the periodic response from mean wake
+recovery. The deficit modulation quantifies the net streamwise response after spatial averaging, but does not establish how
+much of the local velocity variance is repeatable relative to the imposed motion. Moreover, fluctuations of opposite sign can
+535
+cancel in the spatially averaged deficit while still contributing to the fluctuation energy. The analysis therefore now separates
+the total fluctuation energy into motion-coherent and residual contributions, summed over all three velocity components.
+Figure 10 compares their downstream evolution for surge and pitch at both forcing frequencies against the stationary refer-
+ence. Energies are volume-weighted averages over a common measured region within each streamwise slab; the fractions are
+ratios of these spatially averaged energies.
+540
+The background-flow fluctuation energies are substantially smaller than those in the stationary-turbine wake over the mea-
+sured region (Appendix B). The stationary wake is therefore used as the reference for assessing the changes associated with
+imposed platform motion. The total fluctuation energy is lowest in the first measurement volume and increases across the sub-
+sequent sampled regions for all cases (Fig. 10). Within the first two volumes, the moving cases exhibit higher total energies
+than the stationary reference, with the largest differences occurring for the low-frequency motions around x/D ≃2–2.5. In this
+545
+region, a substantial part of the excess energy in the low-frequency cases is associated with the motion-coherent contribution.
+Pitch reaches approximately Kcoh = 0.16m2 s−2, compared with approximately 0.13m2 s−2 for surge. The coherent fractions
+are approximately 40–50% for pitch and 35–41% for surge, demonstrating a stronger repeatable response under low-frequency
+pitch.
+Farther downstream, both the absolute coherent energy and its fraction of the total decrease for the low-frequency cases. In
+550
+the final measurement volume, the coherent contribution accounts for approximately 4–7% of the total, leaving more than 90%
+in the residual. The high-frequency cases exhibit a much smaller coherent contribution: its fraction is approximately 6–16% in
+the first volume and falls to only a few percent or less from the second volume onwards. Thus, the high-frequency fluctuations
+are predominantly not repeatable relative to the imposed-motion phase, despite the increase in total energy above the stationary
+reference near the turbine.
+555
+In the final measurement volume, the total energies of the moving cases are broadly comparable to or lower than the station-
+ary reference. The near-wake excess therefore does not persist throughout the measured downstream range. In particular, the
+enhanced mean recovery under low-frequency motion is not accompanied by a sustained downstream increase in total fluctua-
+tion energy. The decreasing coherent fraction establishes a reduced relative contribution of the phase-repeatable response, but
+does not by itself demonstrate a transfer of coherent energy into residual turbulence.
+560
+To identify which velocity components contribute to the phase-locked response, Figure Figure 11 separates the phase-locked
+response into its streamwise, vertical, and lateral contributions for surge and pitch at St = 0.6. The right-hand panel expresses
+each contribution relative to the total fluctuation energy, summed over all three components. The absolute coherent energies
+are small in the first measurement volume and increase towards the second, with pitch generally producing stronger streamwise
+and vertical responses than surge.
+565
+The vertical component dominates the coherent response in the second and third measurement volumes, while the lateral
+contribution remains small. For pitch, the vertical coherent energy reaches approximately 0.10m2 s−2 near x/D ≃2.15. For
+25
+
+PAGE 26
+Figure 10. Downstream evolution of the fluctuation energy for sinusoidal surge and pitch at St = 0.6 and 1.5: top left, motion-coherent
+energy; bottom left, total fluctuation energy, including the stationary reference; top right, coherent fraction of the total; bottom right, residual
+fraction of the total. Energies include all three velocity components and are volume-weighted averages over the common measured support
+within slabs of width ∆x/D = 0.1. Fractions are calculated after spatial averaging. Gaps separate independently acquired measurement
+volumes.
+surge, it continues increasing across the second volume, approaching the pitch value towards its downstream end. Pitch also
+retains a larger streamwise coherent contribution across these intermediate volumes. The difference between motion types
+therefore concerns both the magnitude and downstream development of the repeatable response.
+570
+In the third volume, the streamwise and vertical coherent energies decrease in both absolute and relative terms. By the final
+volume, all three coherent contributions are small and the differences between surge and pitch are less pronounced. Overall,
+the low-frequency phase-coherent response is concentrated primarily in vertical and streamwise fluctuations, with its strongest
+measured contributions occurring in the intermediate wake. These comparisons refer to the retained measurement regions and
+do not establish continuous evolution across the gaps between volumes.
+575
+26
+
+PAGE 27
+Figure 11. Downstream evolution of the streamwise (u), vertical (v), and lateral (w) coherent-energy contributions for surge and pitch at
+St = 0.6. Left: absolute component coherent energies. Right: component coherent energies normalised by the corresponding case’s total
+fluctuation energy, summed over all three velocity components. Solid curves with filled markers represent surge; dashed curves with open
+markers represent pitch. Values are volume-weighted averages over the shared valid measurement region within slabs of width ∆x/D = 0.1.
+[A better link may be needed to conclude this section on phase averaging, avoid double conclusion within the same section,
+since now I have merged two sections]
+The phase-resolved analysis characterizes the repeatable wake response to platform motion and its contribution to the ve-
+locity fluctuations. It does not, however, establish whether this response is concentrated in the most energetic spatial structures
+or distributed across a larger number of modes. To address this question, the following analysis combines proper orthogonal
+580
+decomposition (POD) of the instantaneous velocity fluctuations with spectral analysis and phase conditioning of the resulting
+temporal coefficients.
+3.3
+Modal organisation of the motion-induced wake response
+The preceding phase-conditioned analysis quantified the coherent velocity response. The pooled POD now examines its rep-
+resentation within the energetic fluctuation field, comparing case-specific contributions to shared spatial patterns within each
+585
+measurement volume.
+Figure 12 compares modal-energy distributions and coefficient spectra. At x/D = 2.25, modes 1–2 contain approximately
+38.5% and 43.9% of total fluctuation energy for LF surge and pitch, respectively, decreasing to 24.9% and 29.9% at x/D = 3.5.
+Pitch therefore places a larger fraction of its fluctuations in this pair at both stations. The pair also contains a larger fraction
+than in the stationary case at these locations, consistent with selective changes in the activity of the shared patterns.
+590
+For both LF motions, the pair spectra exhibit a clear 2Hz peak through x/D = 3.5. At x/D = 4.75, broader low-frequency
+contributions become prominent. Near the rotor, the HF response occupies a different pair: modes 3 and 4 are the two largest
+27
+
+PAGE 28
+coherent contributors at x/D = 1 and show a distinct 5Hz peak (Figure 12i,j). Together, they contain 49.7% and 59.2% of the
+resolved coherent energy for HF surge and pitch, compared with 16.1% and 15.0% in modes 1–2. Weak HF content in the
+leading pair therefore does not establish the absence of an organised HF response.
+595
+Figure 12. Modal energy and frequency content in the pooled POD. (a–d) Cumulative energies normalised by each case’s complete fluc-
+tuation energy, including unsaved modes. (e–h) Energy spectra of modes 1–2 at the corresponding stations. (i) HF spectra at x/D = 1,
+comparing modes 1–2 (dashed) with modes 3–4 (solid). (j) Coherent energy of individual modes at x/D = 1, normalised by complete case
+fluctuation energy. Pair energy spectra are 1
+2(Sajaj +Sakak); dotted lines mark the forcing frequencies (2 and 5 Hz in e–h; 5 Hz in i). Modes
+are ordered by pooled energy, with a basis shared across cases but calculated separately at each station.
+Figure 13 separates coherent-energy concentration from its relative magnitude. At x/D = 2.25, modes 1–2 capture 89.4%
+and 85.4% of the coherent energy resolved by all 100 modes for LF surge and pitch. The corresponding resolved coherent
+28
+
+PAGE 29
+contributions are 34.5% and 42.6% of complete fluctuation energy, their largest fractions among the four selected stations. Pitch
+thus has the larger relative coherent contribution, although surge has the greater leading-pair concentration. At x/D = 3.5, the
+resolved coherent fractions decrease to 20.0% and 26.1%, with the pair retaining 69.7% and 71.5% of that resolved coherent
+600
+energy.
+The HF resolved coherent fractions are 5.9% and 13.2% for surge and pitch at x/D = 1, decreasing to 1.4% and 0.9% at
+x/D = 2.25 and below 0.3% farther downstream. For LF, the fractions reach approximately 6% for both motions at x/D =
+4.75.
+Figure 13. Coherent-energy concentration and relative magnitude. (a) Fraction Fc,2 of the coherent energy resolved by the 100 savedmodes
+captured by modes 1–2 for LF surge and pitch.(b) Coherent energy resolved by all 100 modes relative to complete casefluctuation energy,
+Gc,100, for all four moving cases.Markers denote independently acquired volumes with separate pooled basesand retained support; connect-
+ing lines guide the eye. The percentagesdescribe in-sample phase-conditioned estimates and are not prediction scores.
+Figure 14 examines the LF pair’s temporal and spatial organisation. The fitted coefficient phase differences at x/D = 2.25
+605
+are 93.0◦for surge and 93.6◦for pitch; at x/D = 3.5 they are 86.8◦and 85.1◦. Together with the 84.3◦and 85.6◦values at
+x/D = 1, these near-quadrature relationships support an oscillatory-pair representation. However, the harmonic fits explain 78–
+84% of the instantaneous coefficient variance at x/D = 2.25, and 46–70% at x/D = 3.5. The latter pair coefficients therefore
+contain a larger fraction of variance outside the fitted fundamental; this does not establish an increase in its absolute energy.
+The reconstructed fields at x/D = 2.25 contain broad regions of opposite sign in both components (Figure 14e–l). At record-
+610
+ing phase 0◦, the vertical field has a negative upstream lobe and a positive downstream lobe; a quarter-cycle later, its negative
+region occupies more of the central streamwise extent. The streamwise field also changes its distribution of positive and
+negative fluctuations. Surge and pitch display similar broad arrangements at these sampled phases, with visible amplitude
+differences under the common colour scale. These are case-specific combinations of shared modes, rather than independent
+mode-shape comparisons. Recording phases have not been aligned to a verified common platform position, and the maps do
+615
+not establish vortex trajectories or convection velocities.
+29
+
+PAGE 30
+The full-volume phase-conditioned pair is dominated by vertical velocity, which contributes approximately 54%, 64% and
+73% of its energy at x/D = 1, 2.25 and 3.5 for both LF motions. Streamwise contributions decrease from approximately 41%
+to 28% and 19%. These fractions refer to the retained pair, including coefficient cross terms, rather than the complete coherent
+field or the displayed plane alone.
+620
+Figure 14. Temporal and spatial organisation of the LF leading pair. (a–d) Centred phase-conditioned coefficients and equal-weight harmonic
+fits to the instantaneous coefficients at 2 Hz, divided by each coefficient’s full-record standard deviation. The fitted intercept is retained before
+subtracting the full-record coefficient mean. (e–l) Streamwise and vertical fluctuations reconstructed from the phase-conditioned modes 1–2
+at x/D = 2.25, at recording phases 0◦and 90◦. The nearest centreplane is z/D = 0.00097; grey denotes unsupported cells. All spatial
+panels use the same symmetric velocity scale and omit the temporal mean. No case-specific phase shift is applied: equal recording phases do
+not imply equal physical platform positions. The phase differences in a–d concern modal coefficients, not velocity components.
+30
+
+PAGE 31
+The shared-basis analysis identifies a concentrated LF coherent response, particularly at x/D = 2.25, with approximately
+quadrature forcing-frequency coefficients. Pitch generally has a larger coherent contribution relative to total fluctuations
+through x/D = 3.5, without consistently greater leading-pair concentration. The resolved coherent contribution and its tempo-
+ral predictability weaken farther downstream. These observations characterise modal organisation on measured support; they
+do not establish transfer to residual turbulence or improved overall wake recovery.
+625
+3.4
+Vortical wake transition and vorticity redistribution
+The goal of this section is to determine whether the motion-induced coherent response accelerates the loss of tip-vortex organi-
+zation. The section should show whether low-frequency platform motion redistributes concentrated tip-vortex and shear-layer
+vorticity into a broader, less organized region, and whether this leads to earlier vortex diffusion, leapfrogging, or breakdown.
+Figure 1: Mean vorticity and motion-induced vorticity change
+630
+– Purpose: Show whether the imposed motions modify the mean: Show whether the imposed motions modify the mean
+distribution of vorticity in the near wake.
+– What to plot: Plot the mean spanwise vorticity ωy(x,z) in the centre plane y = 0, or averaged over a small region around
+the centre plane. Show only the near wake, where the tip-vortex and shear-layer structures are still visible. Use one row
+for the absolute vorticity fields and one row for the difference with respect to the static case:
+635
+∆ωy = ωym −ωystatic.
+(29)
+– Expected message: Low-frequency motion does not simply increase random turbulence; it redistributes the concentrated
+tip-vortex and shear-layer vorticity into a broader, less organised region. This prepares the link to vortex diffusion and
+breakdown.
+Figure 2: 3D vortex topology
+640
+– Purpose: Give the reader a physical picture of the three-dimensional vortex organisation before introducing quantitative
+metrics.
+– What to plot: Plot 3D isosurfaces of squared swirling strength, coloured by either ωyD/U∞or u/U∞. Show only the
+near wake, because this is where the coherent vortex structures are the most meaningful. Compare at least the static case,
+surge 2 Hz, and pitch 2 Hz.
+645
+– Expected message: The static case retains a more organised tip-vortex system, while low-frequency motion visibly
+distorts and diffuses the coherent structures earlier.
+31
+
+PAGE 32
+Figure 3: Vortex strength decay and core growth
+– Purpose: Quantify whether the vortices break down faster under imposed platform motion.
+– What to plot: Use detected vortex cores to compute streamwise trends of vortex strength and diffusion. The figure can
+650
+contain several panels:
+– panel a: peak squared swirling strength as a function of x/D;
+– panel b: equivalent vortex-core radius,
+rc
+D = 1
+D
+r
+Ac
+π ,
+(30)
+where Ac is the detected core area;
+655
+– panel c: probability of detecting a coherent vortex core at each streamwise location.
+– Expected message: Low-frequency surge causes faster decay of vortex strength, larger core diffusion, and earlier loss of
+vortex coherence.
+Figure 4: Leapfrogging and vortex-core trajectory
+– Purpose: Make the leapfrogging process quantitative rather than only visual. Carlos already identifies leapfrogging
+660
+around 1.5D, so this figure should show whether platform motion shifts the vortex-interaction process compared to
+the static case.
+– What to plot: Use a two-row figure.
+– Row 1: vortex-ridge maps for the static case, surge St = 0.6, and pitch St = 0.6. Plot squared swirling strength
+λ(x,z) and overlay detected vortex-core locations. Use x/D on the horizontal axis and z/D on the vertical axis,
+665
+with the same colour scale for all cases. Add dashed horizontal lines at the hub and blade-tip height, depending on
+the coordinate convention.
+– Row 2: vertical or radial separation between adjacent vortex cores as a function of x/D. Mark the leapfrogging
+location xLF /D as the minimum separation, crossing point, or loss of clear vortex-pair identity.
+– Expected message: Platform motion shifts the vortex-interaction and leapfrogging process relative to the static case,
+670
+indicating a modification of the near-wake transition mechanism.
+Figure 5: Vortex breakdown location versus wake recovery
+– Purpose: Link the vortex dynamics back to the main wake-recovery result.
+32
+
+PAGE 33
+– What to plot: Use a scatter plot comparing the vortex breakdown location xb/D with an area-averaged wake-deficit
+reduction. For example, plot xb/D on the vertical axis and the downstream recovery improvement on the horizontal
+675
+axis:
+Rm(x) = Dstatic(x) −Dm(x)
+Dstatic(x)
+.
+(31)
+– Expected message: Cases with earlier vortex coherence loss should also show stronger wake recovery. This would sup-
+port the idea that accelerated vortex breakdown contributes to the enhanced recovery observed for low-frequency plat-
+form motions.
+680
+3.4.1
+Connection to the following section
+This section connects the coherent forcing and vortex breakdown to turbulent mixing and wake recovery. The remaining
+question is whether the same mechanism also appears when the idealized forcing is weakened or replaced by more realistic
+platform motion. This motivates the final comparison with lower-amplitude and wave-induced motion cases.
+3.5
+Coherent and residual momentum transport
+685
+The preceding fluctuation-energy and modal analyses quantify the strength and organization of the velocity response. Momen-
+tum transport additionally depends on the relationship between velocity components. We therefore examine the total Reynolds
+shear stress, its coherent and residual partitions, and their transverse gradients, focusing on the differences between surge and
+pitch.
+3.5.1
+Spatial evolution of the stress partition
+690
+Figure 15 compares the total, coherent and residual streamwise–vertical Reynolds shear stresses in the upper band and inner
+wake. Low-frequency motion produces a substantial coherent contribution around x/D = 2.25, whereas the high-frequency
+stresses are predominantly residual at the selected downstream locations.
+At x/D = 2.25, coherent and residual fluctuations both contribute to negative upper-band stress, corresponding to a down-
+ward fluctuating flux of streamwise momentum. The coherent contribution accounts for approximately 48% of the signed total
+695
+for surge and 72% for pitch. Despite this difference in partition, the total stresses are similar for the two motions and exceed the
+static-reference magnitude. Pitch therefore exhibits a stronger coherent contribution at this location without a correspondingly
+larger total momentum flux.
+Farther downstream, the negative upper-band stress is predominantly residual for both low-frequency motions. At the se-
+lected slabs centred at x/D = 3.45 and 4.75, their total-stress magnitudes are smaller than the static reference. The enhanced
+700
+coherent contribution near x/D = 2.25 therefore does not develop into a sustained increase in local shear-stress magnitude
+throughout the measured wake. For the high-frequency cases, the coherent upper-band contribution is small at all three se-
+lected slabs, consistent with the weaker motion-repeatable response identified in the preceding analyses.
+33
+
+PAGE 34
+Figure 15. Streamwise evolution of the total, coherent and residual streamwise–vertical Reynolds shear stress, normalized by U 2
+∞. Rows
+show the upper band, 0.35 < y/D < 0.65, and the inner-wake region labelled “core”, 0 < y/D < 0.25; both use |z/D| < 0.2. All cases
+share common spatial support within each acquisition. The static reference is shown only for total stress. Gaps separate independently
+acquired measurement volumes. Open markers and dotted lines indicate 10–50% regional coverage; values below 10% coverage are omitted.
+Coverage indicators are not uncertainty intervals.
+These profiles describe the supported portion of fixed geometrical regions. In particular, the weak upper-band coherent surge
+stress at x/D = 3.45 changes sign when a stricter temporal-validity threshold is applied. Its precise sign is therefore sensitive
+705
+to spatial selection, and the upper-band profiles do not establish a universal ordering of surge and pitch transport.
+3.5.2
+Comparable coherent amplitudes but different net transport
+The inner wake at x/D = 3.45 provides a useful comparison because the surge–pitch common mask covers the complete
+requested region and both motions retain comparable coherent velocity amplitudes. The coherent streamwise and vertical
+RMS velocities are approximately 0.07–0.08U∞for both cases. Nevertheless, the normalized regional coherent shear stress
+710
+is approximately +2.6 × 10−3 for surge and −4.9 × 10−5 for pitch. The marked difference in net momentum flux therefore
+cannot be explained by fluctuation amplitude alone.
+34
+
+PAGE 35
+Figure 16 shows how the phase organization of the velocity components produces this contrast. For surge, positive contri-
+butions to the local coherent product dominate over the forcing cycle. For pitch, substantial positive and negative contributions
+nearly balance, leaving a small regional cycle average despite appreciable coherent velocities.
+715
+Figure 16. Phase-conditioned coherent velocities and momentum transport for surge (left) and pitch (right) at St = 0.6. The selected slab is
+centred at x/D = 3.45 within the acquisition labelled 3.5D. Rows show the spatial means of eu/U∞, ev/U∞, and the local product euev/U 2
+∞in
+0 < y/D < 0.25, |z/D| < 0.2. Black curves use the complete recording; blue and orange curves use independently refitted first and second
+halves. Products are formed before spatial averaging. Phase is relative to each recording and does not establish a common physical platform
+position between cases. Cycle-averaged stresses use local phase-occupancy weights. The lower panels have different ordinate scales.
+The net-to-gross ratio quantifies this cancellation: approximately 67% of the gross signed-product magnitude remains in the
+net coherent stress for surge, compared with only 1.4% for pitch. Thus, a small coherent shear stress does not imply a weak
+35
+
+PAGE 36
+phase-coherent response. Stronger cancellation for pitch also persists when the inner-wake region is narrowed, although its
+precise degree depends on the spatial bounds.
+The pitch-minus-surge coherent-stress contrast is approximately −2.7 × 10−3U 2
+∞, with a two-cycle, pointwise 95% boot-
+720
+strap interval of [−4.6,−0.5] × 10−3U 2
+∞. The corresponding residual-stress contrast is not separated from zero. This supports
+a difference in coherent transport within the available recordings, while the block-bootstrap assessment does not establish
+repeatability between independent experiments.
+The magnitude of a regional mean momentum flux does not determine its contribution to local momentum redistribution.
+That contribution depends on the spatial gradients of the stresses. Figure 17 therefore compares the downstream evolution of
+725
+the vertical and lateral stress-gradient terms and their coherent and residual partitions.
+Around x/D = 2, the positive total transverse contribution is predominantly vertical for both motions, but their coherent
+directional partitions differ. At x/D = 2.25, pitch has the larger coherent vertical contribution, whereas surge has a substantial
+positive coherent lateral contribution. Their summed coherent contributions are consequently similar, approximately 0.045 for
+surge and 0.043 for pitch. Considering the vertical component alone would therefore overstate the difference between the two
+730
+motions in the combined coherent contribution.
+Farther downstream, coherent and residual contributions increasingly oppose one another. At x/D = 3.45, the coherent
+vertical term remains small and positive for surge and is close to zero for pitch, while the coherent lateral term is negative for
+both motions. Positive residual contributions nevertheless maintain a positive total transverse term. Residual dominance of the
+total contribution thus coexists with a coherent contribution that acts in the opposite direction.
+735
+The farthest acquisition also demonstrates cancellation between directions. At x/D = 4.75, the negative total vertical con-
+tribution for surge nearly balances the positive lateral contribution, leaving a summed value close to zero. For pitch, both total
+contributions remain positive, giving a sum of approximately 0.023. These selected slabs have complete integration support.
+The small surge sum therefore reflects opposing directional contributions rather than uniformly small individual terms.
+This comparison does not conflict with the lower downstream mean deficit observed for surge in Section ??. The mean deficit
+740
+describes the flow state at a location, whereas the stress-gradient terms represent selected local contributions to its downstream
+evolution. Moreover, the deficit and gradient comparisons use different spatial averaging domains. A lower deficit consequently
+does not require a larger local transverse-stress contribution at every downstream station.
+Figure 18 resolves the spatial distribution underlying the gradient contributions at x/D = 3.45. Whereas Figure 17 integrates
+along the central vertical plane, these maps distinguish the inner wake from the upper band across the measured lateral extent.
+745
+In the inner wake, the coherent transverse-gradient contribution is negative for both motions, while the larger positive residual
+contribution leaves a positive total. For surge, the coherent contribution becomes positive in the upper band; the corresponding
+upper-band contribution for pitch is much smaller. The negative inner-wake coherent contribution persists for both motions
+under the tested changes in region bounds and derivative stencil, although their relative magnitudes are sensitive to the selected
+region. The upper-band comparison is more restricted by incomplete derivative support.
+750
+The nearly cancelled inner-wake coherent pitch stress therefore remains associated with a nonzero spatial-gradient con-
+tribution. Cancellation in a regional mean stress must be distinguished from an absence of spatially structured momentum
+36
+
+PAGE 37
+Figure 17. Downstream evolution of transverse stress-gradient contributions for surge (left) and pitch (right) at St = 0.6. Terms are evaluated
+at z/D = 0, integrated over the observed support within 0 < y/D < 0.5, and divided by the requested integration height. Panels (a,b)
+compare the total vertical and lateral contributions and their sum; panels (c,d) separate the vertical contribution into total, coherent and
+residual parts; panels (e,f) show the corresponding lateral decomposition. Both cases use common surge–pitch support. Separate acquisitions
+are not connected, and dotted curves identify the acquisition centred at x/D = 1.625. Open markers indicate 50–80% coverage; values below
+50% coverage are omitted. Shading spans the two derivative-stencil estimates and does not represent confidence intervals. The plotted terms
+constitute a partial momentum budget, rather than the measured wake-recovery rate.
+37
+
+PAGE 38
+Figure 18. Transverse stress-gradient contribution G⊥at x/D = 3.45 for surge (top) and pitch (bottom), both at St = 0.6. Columns show
+the total, coherent and residual partitions. The narrower central derivative stencil is used on common surge–pitch support that also supports
+the wider stencil. Local gradients are divided by the local mean streamwise velocity before averaging across the 0.1D slab. Positive values
+denote positive contributions to (D/U∞)∂xu in the stationary mean momentum equation. Blank pixels are unsupported or have support over
+less than half the slab thickness. The common symmetric colour scale clips at the pooled 98th percentile of absolute values.
+redistribution. Likewise, the signs of central-plane integrals need not match those of smaller inner-wake averages because they
+sample different parts of the field.
+Taken together, the results show that low-frequency motion produces substantial coherent momentum flux near x/D =
+755
+2.25, while the selected high-frequency stresses are predominantly residual. At x/D = 3.45, comparable coherent velocity
+amplitudes produce markedly different inner-wake shear stresses because pitch exhibits stronger cancellation of positive and
+negative contributions. The gradient analysis further demonstrates that vertical, lateral, coherent and residual contributions can
+oppose one another. Their organization in phase and space is therefore essential to interpreting the transport associated with the
+energetic structures identified earlier. These measurements quantify selected momentum-redistribution terms; pressure, mean
+760
+transverse advection, streamwise normal-stress divergence and viscous terms would additionally be required to close the mean
+momentum budget.
+38
+
+PAGE 39
+3.6
+Wave cases analysis, lower DV* and comparison
+The goal of this section is to test whether the mechanism identified from the idealized full-amplitude sinusoidal cases is an
+upper-bound response, or whether similar behaviour appears under lower-amplitude and more realistic wave-induced motions.
+765
+This section should clarify which conclusions are robust and which are specific to the imposed sinusoidal forcing.
+4
+Discussion
+4.0.1
+Implications for wake transport
+The separation of coherent and residual contributions follows the distinction emphasized in the tip-vortex and helix-control
+analyses of Lignarolo et al. (2015) and van der Hoek et al. (2024). Here, however, phase conditioning is tied to platform
+770
+motion. The downstream change in stress partition cannot by itself be attributed to tip-vortex breakdown or to a transfer of
+coherent energy into residual fluctuations.
+The gradient analysis provides a connection to the recovery-budget framework of Messmer et al. (2025), while retain-
+ing the distinction between their surge–sway comparison and the present surge–pitch experiments. It also differs from the
+mean-kinetic-energy-flux diagnostic used by Tamaro et al. (2026), which multiplies a Reynolds shear stress by the local mean
+775
+streamwise velocity. The present stress profiles quantify momentum flux, and Eq. (23) quantifies selected momentum-equation
+contributions; neither is a complete energy-entrainment budget.
+Together, the results show that comparable coherent velocity amplitudes can produce very different cycle-averaged stresses,
+and that small regional mean stresses can retain nonzero gradient contributions. The effects of surge and pitch therefore depend
+on both phase organization and position within the wake. Pressure, mean transverse advection, streamwise normal-stress diver-
+780
+gence and viscous terms are not evaluated here. Consequently, the measured transverse-stress contributions establish spatially
+dependent momentum redistribution, but do not alone quantify enhancement of whole-wake recovery.
+5
+Conclusions
+Code availability. TEXT
+Data availability. TEXT
+785
+Code and data availability. TEXT
+39
+
+PAGE 40
+Sample availability. TEXT
+Video supplement. TEXT
+Appendix A: Sampling uncertainty and cycle sensitivity of the phase-conditioned harmonic amplitudes
+The reliability of the phase-conditioned harmonic amplitudes is examined using the low-frequency surge acquisition in the
+790
+volume centred near x/D = 3.5. This record contains 4000 samples acquired at 400Hz, corresponding to 20 complete cycles
+of the imposed 2Hz motion. Three probes are considered: one near the wake centre, one in the shear-layer region, and one
+outside that region. Their approximate coordinates are x/D = 3.505, z/D = −0.0007, and y/D = −0.004, 0.500, and 0.592,
+respectively.
+The analysis distinguishes three questions: whether a single harmonic represents the phase-conditioned waveform, how
+795
+uncertain its fitted amplitude is within the available record, and how sensitive that amplitude is to the selected number of
+cycles. These diagnostics concern three probes in one acquisition and do not establish convergence throughout the measured
+wake.
+A1
+Representation of the phase-conditioned waveform
+Figure ?? compares the phase-bin means with their fitted first harmonics. The diagnostic reproduces the saved phase-average
+800
+calculation using 32 bins and equal weights for the accepted bin means in the harmonic fit. The saved probe dataset uses a
+minimum valid-sample fraction of 30% within each bin. This threshold is distinct from the stricter coverage selection used for
+the main harmonic-amplitude maps.
+All 32 phase bins are retained at the core and shear-layer probes, whereas only 23 bins are retained at the outer probe. The
+harmonic curve in the missing phase interval at the outer probe is therefore a model prediction, rather than a directly supported
+805
+phase-bin average.
+The streamwise phase-conditioned waveform is well represented by the first harmonic at the core and outer probes, with
+R2 = 0.963 and 0.917, respectively. At the shear-layer probe, the corresponding value is R2 = 0.410. The vertical component
+is more consistently represented by a single harmonic, with R2 = 0.908, 0.981, and 0.957 at the three probes. The lateral
+component has lower values of 0.742, 0.167, and 0.283, respectively.
+810
+These coefficients describe the variation of the accepted phase-bin means around their fitted waveforms. They do not measure
+the fraction of instantaneous fluctuation energy associated with the imposed frequency. A low value indicates that a single
+harmonic provides an incomplete representation of the estimated phase-conditioned waveform; departures may reflect higher-
+harmonic content, finite-sample variability, or both.
+40
+
+PAGE 41
+A2
+Block-bootstrap amplitude uncertainty
+815
+Sampling uncertainty is estimated using a non-circular moving-block bootstrap of complete forcing cycles. For each block
+length of one, two, and four consecutive cycles, 3000 synthetic records are formed by sampling blocks with replacement until
+20 cycle entries are obtained. Blocks do not wrap from the end of the acquisition to its beginning. Resampling complete cycles
+preserves their internal phase structure, while longer blocks additionally retain dependence between neighbouring cycles within
+each block.
+820
+For each synthetic record, the phase-bin means and their validity are recalculated before refitting the harmonic. Let bθ = (ba,bb)
+denote the full-record harmonic coefficients and bθ
+(b)
+L
+those obtained from bootstrap replicate b with block length L. The
+uncertainty radius is calculated as
+r95,L = Q0.95
+bθ
+(b)
+L −bθ
+
+2
+
+,
+(A1)
+where Q0.95 denotes the empirical 95th percentile over the successful replicates. With bA = ∥bθ∥2, the corresponding normalised
+825
+amplitude interval is
+I95,L =
+"
+max(0, bA −r95,L)
+U∞
+,
+bA + r95,L
+U∞
+#
+.
+(A2)
+Projecting the coefficient uncertainty onto amplitude allows the interval to include zero, despite amplitude itself being non-
+negative. These are approximate pointwise uncertainty intervals, rather than simultaneous confidence bounds for the velocity
+field.
+830
+Figure ?? shows the full-record estimates and their intervals for the three block lengths. The central estimate is identical for
+all block lengths because each uses the same original record; only the estimated uncertainty changes.
+The normalised streamwise amplitudes at the core, shear-layer, and outer probes are approximately 0.072, 0.022, and 0.087,
+respectively. Using two-cycle blocks, their approximate intervals are [0.040,0.105], [0,0.071], and [0.032,0.142]. The relatively
+weak streamwise harmonic at the shear-layer probe is therefore poorly resolved by this assessment, despite the presence of
+835
+variation in its phase-bin means.
+The corresponding vertical amplitudes are approximately 0.068, 0.169, and 0.142, with two-cycle-block intervals of [0.030,0.106],
+[0.122,0.217], and [0.076,0.208]. Their intervals remain separated from zero for all three block lengths. The lateral amplitudes
+are smaller, approximately 0.030, 0.018, and 0.021; their two-cycle-block intervals all include zero.
+Excluding samples flagged as interpolated provides an additional sensitivity check. At the shear-layer probe, the vertical
+840
+amplitude changes from approximately 0.1694U∞to 0.1695U∞, while the streamwise amplitude changes from approximately
+0.0224U∞to 0.0299U∞. Thus, the stronger vertical response is comparatively insensitive to this exclusion at that probe,
+whereas the weaker streamwise estimate is more sensitive. This comparison does not independently validate the interpolation
+procedure or quantify its systematic error.
+The intervals depend on the assumption that the recording is sufficiently stationary and that the selected block length repre-
+845
+sents the relevant temporal dependence. With only 20 cycles, their calibration remains approximate, particularly for four-cycle
+41
+
+PAGE 42
+blocks. They do not include systematic measurement errors, uncertainty in the reference velocity, or variability between inde-
+pendent acquisitions.
+A3
+Sensitivity to the number of recorded cycles
+Figure ?? examines the dependence of the fitted amplitudes on the number of cycles included. For each sample size from three
+850
+to 20 cycles, 500 random subsets are drawn from the available record. Cycles are selected without replacement within each
+subset, although the same subset may occur in different draws. The median and the 5th–95th percentile range of the resulting
+amplitudes are compared with estimates obtained from the first consecutive cycles of the acquisition.
+The subset ranges are generally broad for small numbers of cycles and narrow as more of the record is included. This effect is
+particularly pronounced for the weaker streamwise shear-layer response and the lateral components. For example, the median
+855
+streamwise amplitude at the shear-layer probe is approximately 0.07U∞when only three cycles are used, compared with the
+full-record estimate of approximately 0.022U∞. Short selections can therefore give substantially larger amplitudes than the
+full record.
+The stronger vertical response in the shear-layer region is more stable in its random-subset median, remaining near the
+full-record value of 0.169U∞. Nevertheless, the chronological estimates exhibit appreciable variation, and the core vertical
+860
+component remains sensitive to which part of the record is used. A stable subset median therefore does not imply negligible
+sampling uncertainty.
+The shaded ranges describe variability among subsets of the observed acquisition, rather than confidence intervals for a
+population amplitude. They necessarily collapse at 20 cycles because every full-size subset contains the entire record. Random
+subsets also do not preserve the chronological dependence between selected cycles; the moving-block analysis provides a
+865
+separate assessment of sensitivity to this dependence.
+These probe diagnostics do not directly quantify uncertainty in the radially averaged amplitude maps or the peak-to-peak
+spatially averaged deficit. For the latter, fixing spatial support across phase removes changes in contributing cells over the
+cycle, but does not eliminate sampling uncertainty or limitations associated with incomplete angular coverage.
+Appendix B: Background flow to static turbine comparison
+870
+Figure B1 compares the component contributions to turbulent kinetic energy in the background-flow and static-turbine mea-
+surements. The two datasets were restricted to their overlapping spatial extent where the valid voxels had to have at least 80%
+of their timeseries present. The component energies were then averaged with equal voxel weights within streamwise slabs of
+width ∆x/D = 0.1. The solid curves show the slab-averaged static-turbine component energies, KStatic
+i
+, on the left axis. The
+dashed curves show the corresponding background-flow-to-static ratios on the right axis,
+875
+Pi(x) = 100 KFlow
+i
+(x)
+KStatic
+i
+(x).
+(B1)
+42
+
+PAGE 43
+The total slab-averaged turbulent kinetic energy is the sum of the three component contributions.
+The static-turbine measurements show a pronounced downstream increase in fluctuation energy, together with a change
+in the relative importance of the velocity components. In the first two measurement volumes, the streamwise contribution is
+largest, while the vertical and lateral contributions are smaller. Around x/D = 3.2–3.9, however, the vertical and lateral con-
+880
+tributions exceed the streamwise contribution. In the furthest downstream volume, the vertical contribution is largest, reach-
+ing approximately 0.21–0.23m2 s−2, while the streamwise and lateral contributions are approximately 0.16–0.18m2 s−2 and
+0.15–0.17m2 s−2, respectively. The measured fluctuations are therefore slightly anisotropic, and their component distribution
+changes with downstream position.
+The background-flow component energies are substantially smaller than those measured with the static turbine. Their ratios
+885
+to the static-turbine values remain below approximately 16% throughout the measured range. Beyond x/D ≈3.2, all three
+ratios are below approximately 5%. These ratios compare separately measured energies; they do not constitute an additive
+decomposition of the static-wake energy into background and turbine-generated contributions. We can therefore conclude that
+the background turbulent energy is of at least one order of magnitude smaller than the one of a wake, and is not influencing the
+results.
+890
+Figure B1. Enter Caption
+Author contributions. TEXT
+43
+
+PAGE 44
+Competing interests. TEXT
+Disclaimer. TEXT
+Acknowledgements. TEXT
+44
+
+PAGE 45
+References
+895
+Duan, G., Gattari, D., and Porté-Agel, F.: Theoretical and experimental study on power performance and wake characteristics of a floating
+wind turbine under pitch motion, Applied Energy, 378, 124 767, https://doi.org/10.1016/j.apenergy.2024.124767, 2025.
+Fontanella, A., Bayati, I., Mikkelsen, R., Belloli, M., and Zasso, A.: UNAFLOW: a holistic wind tunnel experiment about the aerodynamic
+response of floating wind turbines under imposed surge motion, Wind Energy Science, 6, 1169–1190, https://doi.org/10.5194/wes-6-1169-
+2021, publisher: Copernicus GmbH, 2021.
+900
+Fontanella, A., Fusetti, A., Cioni, S., Papi, F., Muggiasca, S., Persico, G., Dossena, V., Bianchini, A., and Belloli, M.: Wake develop-
+ment in floating wind turbines: new insights and an open dataset from wind tunnel experiments, Wind Energy Science, 10, 1369–1387,
+https://doi.org/10.5194/wes-10-1369-2025, publisher: Copernicus GmbH, 2025.
+Fontanella, A., Cioni, S., Papi, F., Muggiasca, S., Bianchini, A., and Belloli, M.: Experimental investigation of the effects of floating wind
+turbine motion on a downstream turbine performance and loads, Wind Energy Science, 11, 1821–1851, https://doi.org/10.5194/wes-11-
+905
+1821-2026, publisher: Copernicus GmbH, 2026.
+Fu, S., Jin, Y., Zheng, Y., and Chamorro, L. P.: Wake and power fluctuations of a model wind turbine subjected to pitch and roll oscillations,
+Applied Energy, 253, 113 605, https://doi.org/10.1016/j.apenergy.2019.113605, 2019.
+Hubert, A., Conan, B., and Aubrun, S.: Spatiotemporal behavior of the far wake of a wind turbine model subjected to harmonic motions: phase
+averaging applied to stereo particle image velocimetry measurements, Wind Energy Science, 10, 1351–1368, https://doi.org/10.5194/wes-
+910
+10-1351-2025, publisher: Copernicus GmbH, 2025.
+Li,
+Y.,
+Yu,
+W.,
+and
+Sarlak,
+H.:
+Wake
+Structures
+and
+Performance
+of
+Wind
+Turbine
+Rotor
+With
+Harmonic
+Surging
+Motions
+Under
+Laminar
+and
+Turbulent
+Inflows,
+Wind
+Energy,
+27,
+1499–1525,
+https://doi.org/10.1002/we.2949,
+_eprint:
+https://onlinelibrary.wiley.com/doi/pdf/10.1002/we.2949, 2024.
+Li, Z. and Yang, X.: Resolvent-based motion-to-wake modelling of wind turbine wakes under dynamic rotor motion, Journal of Fluid
+915
+Mechanics, 980, A48, https://doi.org/10.1017/jfm.2023.1097, 2024.
+Li, Z., Dong, G., and Yang, X.: Onset of wake meandering for a floating offshore wind turbine under side-to-side motion, Journal of Fluid
+Mechanics, 934, A29, https://doi.org/10.1017/jfm.2021.1147, 2022.
+Lignarolo, L. E. M., Ragni, D., Krishnaswami, C., Chen, Q., Simão Ferreira, C. J., and van Bussel, G. J. W.: Experimental analysis of the
+wake of a horizontal-axis wind-turbine model, Renewable Energy, 70, 31–46, https://doi.org/10.1016/j.renene.2014.01.020, 2014.
+920
+Lignarolo, L. E. M., Ragni, D., Scarano, F., Ferreira, C. J. S., and Bussel, G. J. W. v.: Tip-vortex instability and turbulent mixing in wind-
+turbine wakes, Journal of Fluid Mechanics, 781, 467–493, https://doi.org/10.1017/jfm.2015.470, 2015.
+Messmer, T., Hölling, M., and Peinke, J.: Enhanced recovery caused by nonlinear dynamics in the wake of a floating offshore wind turbine,
+Journal of Fluid Mechanics, 984, https://doi.org/10.1017/jfm.2024.175, 2024.
+Messmer, T., Peinke, J., Croce, A., and Hölling, M.: The role of motion-excited coherent structures in improved wake recovery of a floating
+925
+wind turbine, Journal of Fluid Mechanics, 1018, A23, https://doi.org/10.1017/jfm.2025.10509, 2025.
+Miroux, M., Taruffi, F., and Viré, A.: Effect of floating wind turbine wakes on the thrust dynamics of a downstream turbine, Journal of
+Physics: Conference Series, 3224, 082 004, https://doi.org/10.1088/1742-6596/3224/8/082004, publisher: IOP Publishing, 2026.
+Rockel, S., Camp, E., Schmidt, J., Peinke, J., Cal, R. B., and Hölling, M.: Experimental Study on Influence of Pitch Motion on the Wake of a
+Floating Wind Turbine Model, Energies, 7, 1954–1985, https://doi.org/10.3390/en7041954, publisher: Multidisciplinary Digital Publish-
+930
+ing Institute, 2014.
+45
+
+PAGE 46
+Scarano, F., Ghaemi, S., Caridi, G. C. A., Bosbach, J., Dierksheide, U., and Sciacchitano, A.: On the use of helium-filled soap bubbles
+for large-scale tomographic PIV in wind tunnel experiments, Experiments in Fluids, 56, 42, https://doi.org/10.1007/s00348-015-1909-7,
+2015.
+Schneiders, J. F. G. and Scarano, F.: Dense velocity reconstruction from tomographic PTV with material derivatives, Experiments in Fluids,
+935
+57, 139, https://doi.org/10.1007/s00348-016-2225-6, 2016.
+Tamaro, S., Stegmüller, J., Bortolin, D., Campagnolo, F., Mühle, F. V., Breitsamter, C., and Bottasso, C. L.: Experimental and nu-
+merical characterization of blade tip vortices for an asymmetric rotor, Journal of Physics: Conference Series, 3224, 032 057,
+https://doi.org/10.1088/1742-6596/3224/3/032057, publisher: IOP Publishing, 2026.
+Taruffi, F., Novais, F., and Viré, A.: An experimental study on the aerodynamic loads of a floating offshore wind turbine under imposed
+940
+motions, Wind Energy Science, 9, 343–358, https://doi.org/10.5194/wes-9-343-2024, 2024.
+Taruffi, F., Vidal, C. M., Pomaranzi, G., and Viré, A.: Experimental investigation of the effect of floating motion on the wake
+recovery of a floating wind turbine using particle tracking velocimetry, Journal of Physics: Conference Series, 3224, 082 015,
+https://doi.org/10.1088/1742-6596/3224/8/082015, publisher: IOP Publishing, 2026.
+van der Hoek, D., den Abbeele, B. V., Simao Ferreira, C., and van Wingerden, J.-W.: Maximizing wind farm power output with the he-
+945
+lix approach: Experimental validation and wake analysis using tomographic particle image velocimetry, Wind Energy, 27, 463–482,
+https://doi.org/10.1002/we.2896, 2024.
+Wiegant, E. I., Leeuwen, R. v., Taruffi, F., and Viré, A.: Momentum transport and vortex behaviour in wakes of stationary, surging and pitching
+wind turbines, Journal of Physics: Conference Series, 3224, 082 008, https://doi.org/10.1088/1742-6596/3224/8/082008, publisher: IOP
+Publishing, 2026.
+950
+46

@@ -13,10 +13,35 @@ import numpy as np
 import pandas as pd
 
 
+def attach_review(events, flags, mapping):
+    statuses = {"Tracking looks correct": "accepted", "False peak": "excluded_by_reviewer",
+                "Uncertain": "uncertain", "Possible ID swap": "needs_identity_correction"}
+    output = events.copy()
+    review, evidence, notes = [], [], []
+    for _, event in events.iterrows():
+        pair = {int(event.track_a), int(event.track_b)}
+        matches = []
+        for flag in flags:
+            mapped = {mapping.get(int(i), int(i)) for i in json.loads(flag["track_ids"])}
+            # Acceptance pertains to the selected encounter, not every future encounter of a core.
+            if (mapped == pair and flag["category"] in statuses and
+                    event.overlap_start_s-.05 <= flag["time_s"] <= event.overlap_end_s+.05):
+                matches.append(flag)
+        labels = {statuses[f["category"]] for f in matches}
+        status = "unreviewed" if not labels else (next(iter(labels)) if len(labels) == 1 else "conflicting_review")
+        review.append(status)
+        evidence.append(json.dumps([f["id"] for f in matches]))
+        notes.append(" | ".join(f["note"] for f in matches if f["note"]))
+    output["review_status"], output["review_flag_ids"], output["review_notes"] = review, evidence, notes
+    return output
+
+
 class ReviewData:
     def __init__(self, source: Path):
         self.source = Path(source).resolve()
         self.manifest = json.loads((self.source / "manifest.json").read_text(encoding="utf-8"))
+        self.q_multiplier = -1 if self.manifest.get("q_sign") == "negative" else 1
+        self.q_label = "-Q*" if self.q_multiplier == -1 else "Q*"
         self.cases = {item["case"]: item for item in self.manifest["cases"]}
         self.handle = None
 
@@ -63,7 +88,17 @@ class ReviewData:
         fields = {key: self.handle[key][index] for key in ("u", "v", "w", "qcri", "vorz")}
         valid = np.logical_and.reduce([np.isfinite(a) for a in fields.values()])
         valid &= (fields["u"] != 0) | (fields["v"] != 0) | (fields["w"] != 0)
-        return index, np.where(valid, fields["qcri"], np.nan), np.where(valid, fields["vorz"], np.nan), self.by_frame.get(index, self.empty)
+        return index, np.where(valid, self.q_multiplier * fields["qcri"], np.nan), np.where(valid, fields["vorz"], np.nan), self.by_frame.get(index, self.empty)
+
+    def unreviewed_crossings(self, flags):
+        if not self.events:
+            return []
+        events = pd.DataFrame(self.events)
+        local = attach_review(events, flags, {})
+        pending = local.review_status.eq("unreviewed")
+        if "review_status" in events:
+            pending &= events.review_status.fillna("unreviewed").eq("unreviewed")
+        return events.loc[pending].to_dict("records")
 
     def close(self):
         if self.handle is not None:
@@ -84,6 +119,9 @@ class ReviewStore:
             time_s REAL NOT NULL, z_D REAL NOT NULL, track_ids TEXT NOT NULL,
             x_D REAL, y_D REAL, category TEXT NOT NULL, note TEXT NOT NULL)""")
         self.db.commit()
+        with self.db:
+            self.db.execute("""CREATE TABLE IF NOT EXISTS link_decisions (
+                flag_id INTEGER PRIMARY KEY, decision TEXT NOT NULL, note TEXT NOT NULL)""")
 
     def add(self, data, frame, ids, point, category, note):
         x, y = point if point is not None else (None, None)
@@ -102,8 +140,18 @@ class ReviewStore:
 
     def delete(self, identity):
         with self.db:
+            self.db.execute("DELETE FROM link_decisions WHERE flag_id=?", (int(identity),))
             self.db.execute("DELETE FROM flags WHERE id=?", (int(identity),))
         self.export()
+
+    def link_decisions(self):
+        return {row["flag_id"]: (row["decision"], row["note"])
+                for row in self.db.execute("SELECT * FROM link_decisions")}
+
+    def set_link_decision(self, flag_id, decision, note):
+        with self.db:
+            self.db.execute("INSERT OR REPLACE INTO link_decisions VALUES (?,?,?)",
+                            (flag_id, decision, note))
 
     def export(self):
         rows = self.list()

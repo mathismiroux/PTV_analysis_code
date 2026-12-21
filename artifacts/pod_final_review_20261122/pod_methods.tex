@@ -1,0 +1,119 @@
+\subsection{Pooled proper orthogonal decomposition}
+\label{sec:pooled_pod_methods}
+
+Pooled proper orthogonal decomposition (POD) was applied to the instantaneous
+three-component velocity fluctuations of the stationary, LF surge, HF surge,
+LF pitch and HF pitch cases. Each measurement volume has its own basis,
+shared across its five cases. The comparisons below use the volumes centred
+at $x/D=1$, $2.25$, $3.5$ and $4.75$. The cases were aligned to the stationary
+grid within their common coordinate extent using linear interpolation without
+extrapolation; all contributing vectors had to be valid. The fixed common
+mask retains voxels with valid vectors in at least 50\% of the snapshots in
+every case. Previously interpolated samples count as available. Background-flow
+measurements do not enter this mask or the pooled basis. Each case's local mean
+was calculated from its valid observations. Remaining missing samples were
+replaced by this mean before subtraction, giving zero fluctuation. Energies
+and spectra therefore describe mean-filled fields on retained support, rather
+than a reconstruction of missing turbulence.
+
+Let $\boldsymbol{q}_c(t_n)$ contain all three fluctuation components of case $c$.
+With cell-volume weights $w_q=\Delta V_q/\sum_{q\in\Omega}\Delta V_q$, repeated
+for each component in the diagonal matrix $\boldsymbol{W}$, row $n$ of
+$\boldsymbol{X}_c$ is $\boldsymbol{q}_c(t_n)^{\mathsf T}\boldsymbol{W}^{1/2}$.
+The pooled covariance is
+\begin{equation}
+ \boldsymbol{C}_{\rm pool}=\frac{1}{5}\sum_{c=1}^{5}
+ \frac{\boldsymbol{X}_c^{\mathsf T}\boldsymbol{X}_c}{N_c}.
+ \label{eq:pooled_covariance}
+\end{equation}
+Each case receives equal statistical weight, with equal snapshot weights
+within cases. Individual case energies are not normalised before pooling,
+so more energetic fluctuations can have greater influence on the basis.
+The leading 100 modes were calculated using a randomised spatial-covariance
+subspace solver. The spatial modes $\boldsymbol{\phi}_j$ are orthonormal under
+$\boldsymbol{W}$ and ordered by pooled energy. Case-specific coefficients are
+the projections $a_{c,j}(t_n)=\boldsymbol{\phi}_j^{\mathsf T}
+\boldsymbol{W}\boldsymbol{q}_c(t_n)$. Their covariance need not be diagonal
+within an individual case, although spatial orthogonality makes the
+volume-integrated modal energies additive.
+
+Using population normalisation throughout, the modal energy and complete
+fluctuation-energy denominator are
+\begin{equation}
+ E_{c,j}=\frac{1}{2N_c}\sum_n(a_{c,j}(t_n)-\overline a_{c,j})^2,
+ \qquad
+ K_c=\frac{1}{2N_c}\sum_n
+ \boldsymbol{q}_c(t_n)^{\mathsf T}\boldsymbol{W}\boldsymbol{q}_c(t_n).
+ \label{eq:pooled_energy}
+\end{equation}
+The denominator $K_c$ includes energy outside the 100 saved modes. It should
+not be equated with earlier valid-observation energy estimates that use
+different support or missing-data treatment.
+
+For moving cases, recording phase is $\theta_n=(2\pi f_m t_n)\bmod 2\pi$,
+with $f_m=2$ and $5\,\mathrm{Hz}$ for LF and HF, respectively, and zero phase
+offset. This convention does not establish a common physical platform
+position across acquisitions. Let $\mu_{c,j,b}$ and $n_b$ be the coefficient
+mean and sample count in phase bin $b$ among 32 equal bins. Then
+\begin{equation}
+ E_{{\rm coh},c,j}=\frac12\sum_{b=1}^{32}\frac{n_b}{N_c}
+ (\mu_{c,j,b}-\overline a_{c,j})^2,
+ \qquad
+ E_{{\rm res},c,j}=\frac{1}{2N_c}\sum_n
+ (a_{c,j}(t_n)-\mu_{c,j,b(n)})^2.
+ \label{eq:pooled_phase_energy}
+\end{equation}
+The observed-count weighting gives $E_{c,j}=E_{{\rm coh},c,j}+E_{{\rm res},c,j}$.
+We distinguish leading-pair concentration
+$F_{c,2}=\sum_{j=1}^{2}E_{{\rm coh},c,j}/\sum_{j=1}^{100}E_{{\rm coh},c,j}$
+from resolved coherent contribution
+$G_{c,100}=\sum_{j=1}^{100}E_{{\rm coh},c,j}/K_c$.
+No forcing-phase partition is assigned to the stationary case.
+
+One-sided coefficient spectra were calculated separately for each recording
+using Welch's method, periodic Hann windows of four seconds, 50\% overlap,
+and mean removal within each window. The ten-second records provide four
+segments and approximately $0.25\,\mathrm{Hz}$ bin spacing. The energy spectrum
+of a selected pair is one half of the sum of its two coefficient spectra.
+
+For the LF pair, harmonic fits use the \emph{instantaneous} coefficients,
+with equal sample weights and an intercept:
+\begin{equation}
+ \widehat a_{c,j}(t)=b_{0,c,j}+b_{\cos,c,j}\cos(2\pi f_m t)
+                  +b_{\sin,c,j}\sin(2\pi f_m t),\qquad
+ R^2_{c,j}=1-\frac{\sum_n(a_{c,j}(t_n)-\widehat a_{c,j}(t_n))^2}
+ {\sum_n(a_{c,j}(t_n)-\overline a_{c,j})^2}.
+ \label{eq:pooled_harmonic_fit}
+\end{equation}
+Thus, $R^2$ is explained variance of the instantaneous coefficient, not
+goodness of fit to phase-bin means. The phase is
+$\varphi_{c,j}=\arg(b_{\cos,c,j}-\mathrm{i}b_{\sin,c,j})$;
+the reported difference is $\varphi_{c,2}-\varphi_{c,1}$ wrapped to
+$(-180^\circ,180^\circ]$ under the saved mode-sign convention.
+
+For leave-one-cycle-out prediction, cycles are indexed by $\lfloor f_m t_n\rfloor$.
+The held cycle is predicted using phase-bin means from all other cycles;
+the baseline uses their temporal mean. For a mode set $J$, the score is
+\begin{equation}
+ Q_J=1-\frac{\sum_{j\in J}\sum_n
+ (a_{c,j}(t_n)-\widehat\mu^{(-\ell(n))}_{c,j,b(n)})^2}
+ {\sum_{j\in J}\sum_n
+ (a_{c,j}(t_n)-\overline a^{(-\ell(n))}_{c,j})^2}.
+ \label{eq:pooled_prediction}
+\end{equation}
+Errors are accumulated over held samples before forming the ratio. Negative
+scores indicate poorer prediction than the training-record mean. This tests
+temporal repeatability conditional on a spatial basis fitted to the full
+recordings; it is not fully held-out POD validation, and neighbouring cycles
+may be dependent.
+
+The phase-conditioned pair field is
+$\widetilde{\boldsymbol{u}}^{(2)}_c(\boldsymbol{x},\theta)=
+\sum_{j=1}^{2}(\mu_{c,j}(\theta)-\overline a_{c,j})
+\boldsymbol{\phi}_j(\boldsymbol{x})$, with periodic linear interpolation
+between phase-bin centres for display. Component energies use full-volume
+weights and the count-weighted coefficient covariance, including cross terms.
+Unsupported cells remain blank. Approximate high-order eigenpairs, mean filling,
+finite-record phase fitting and changing spatial support between stations
+limit the interpretation of weak responses. Appendix~\ref{sec:pod_diagnostics}
+reports numerical checks and supporting diagnostics.

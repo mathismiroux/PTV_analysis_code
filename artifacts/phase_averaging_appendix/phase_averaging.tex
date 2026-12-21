@@ -1,0 +1,32 @@
+% Replace the existing Appendix D section, after the manuscript's \appendix.
+% Place the three accompanying PDFs in figures/. Requires graphicx.
+\section{Feasibility of phase averaging}
+\label{app:phase-averaging}
+
+The hexapod trigger provides a common phase origin as the hub crosses its neutral position moving upstream. We tested whether averaging at fixed phase recovers a repeatable velocity response in the low-frequency surge record at $x/D=3.5$. The record spans 20 complete cycles at 2~Hz, sampled at 400~Hz. We pooled samples across cycles in 32 equal phase bins and fitted a first harmonic, including a mean offset, to the accepted bin means with equal weight. For this probe diagnostic, each bin required at least 30\% valid samples. The main amplitude maps use stricter criteria: more than 50\% valid samples in every bin and $R^2>0.85$ before radial averaging.
+
+The vertical velocity follows the forcing at all three probes (Fig.~\ref{fig:phase-waveforms}). The first harmonic accounts for 91--98\% of the variation among its accepted bin means. At the shear-layer probe, the vertical amplitude is $A_v/U_\infty=0.169$, with an approximate 95\% interval of $[0.122,0.217]$ for two-cycle blocks (Fig.~\ref{fig:phase-uncertainty}). The streamwise response at the same probe is weaker: $A_u/U_\infty=0.022$, with an interval of $[0,0.071]$.
+
+Cycle selection matters most when the signal is weak. At the shear-layer probe, three randomly selected cycles give a median streamwise amplitude near $0.07U_\infty$, about three times the full-record estimate, whereas the median vertical amplitude stays near $0.17U_\infty$ as cycles are added (Fig.~\ref{fig:phase-cycle-count}). These results support phase averaging to recover the forcing-locked response where phase coverage and signal strength are sufficient. The available record resolves the vertical response at these probes, while the shear-layer streamwise amplitude remains uncertain.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/phase_waveforms.pdf}
+  \caption{Velocity averaged at fixed surge phase (points) and first-harmonic fits (dashed lines) at the core, shear-layer and outer probes ($r/D\simeq 0$, 0.50 and 0.59). Blue, orange and green denote $u$, $v$ and $w$, respectively. Values below each panel give $R^2$ for the accepted bin means. The outer probe retains 23 of 32 bins; the dashed curves across the gap are model predictions. Both other probes retain all 32 bins.}
+  \label{fig:phase-waveforms}
+\end{figure}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/phase_uncertainty.pdf}
+  \caption{First-harmonic amplitudes at the same probes. Error bars give approximate pointwise 95\% intervals from 3000 moving-block bootstrap records per block length. Consecutive cycles were resampled in blocks of one, two or four; the bin means and harmonic coefficients were refitted for each record. Intervals were obtained by projecting the coefficient uncertainty onto amplitude. Crosses give estimates after excluding interpolated samples.}
+  \label{fig:phase-uncertainty}
+\end{figure}
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/phase_cycle_count.pdf}
+  \caption{Sensitivity of the fitted amplitude to the number of cycles included. Columns show probe location and rows show velocity component. Solid curves and shading give the median and 5th--95th percentiles over 500 random subsets at each size, sampled without replacement within each subset. Dashed curves use the first consecutive cycles and dotted lines give the full-record amplitude. At 20 cycles every subset contains the same record, so the shaded range closes by construction.}
+  \label{fig:phase-cycle-count}
+\end{figure}
+

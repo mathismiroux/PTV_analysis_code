@@ -17,6 +17,7 @@ from matplotlib.lines import Line2D
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scripts.plot_peak_order_exchanges import exchanges, CASE_LABELS
+from ptv_flow.track_review import attach_review
 
 
 def apply_links(rows, links, flags):
@@ -43,21 +44,27 @@ def apply_links(rows, links, flags):
         pieces.sort(key=lambda g: g.frame.min())
         canonical = int(pieces[0].track.iloc[0])
         for previous, current in zip(pieces[:-1], pieces[1:]):
-            if previous.frame.max() >= current.frame.min():
-                raise ValueError("Cannot join simultaneous/overlapping segments")
             a, b = previous.iloc[-1], current.iloc[0]
+            shared_frames = np.intersect1d(previous.frame, current.frame).size
             audit.append(dict(flag_id=link["flag_id"], reviewed_track=canonical,
                               previous_segment=int(a.track), next_segment=int(b.track),
                               last_frame=int(a.frame), next_frame=int(b.frame),
-                              missing_frames=int(b.frame-a.frame-1), elapsed_s=float((b.time_star-a.time_star)*.3),
+                              missing_frames=max(0, int(b.frame-a.frame-1)), shared_frames=int(shared_frames),
+                              elapsed_s=float((b.time_star-a.time_star)*.3),
                               jump_distance_D=float(np.hypot(b.x-a.x, b.y-a.y)),
                               basis=link["basis"]))
         mapping.update({identity: canonical for identity in ids})
     result["track"] = result.original_track.map(lambda identity: mapping.get(int(identity), int(identity)))
-    if result.duplicated(["track", "frame"]).any():
-        raise ValueError("Corrected core has more than one detection in a frame")
-    # Only identities change. No detection, position, field value or timestamp is invented.
-    pd.testing.assert_frame_equal(result[rows.columns].assign(track=result.original_track), rows)
+    result["source_track_ids"] = result.original_track.map(lambda i: json.dumps([int(i)]))
+    result["source_detection_count"] = 1
+    overlap = result.duplicated(["track", "frame"], keep=False)
+    for _, shared in result.loc[overlap].groupby(["track", "frame"]):
+        first = shared.index[0]
+        result.loc[first, ["x", "y"]] = shared[["x", "y"]].mean().to_numpy()
+        result.loc[first, "boundary"] = shared.boundary.any()
+        result.loc[first, "source_track_ids"] = json.dumps(sorted(int(i) for i in shared.original_track))
+        result.loc[first, "source_detection_count"] = len(shared)
+        result.drop(shared.index[1:], inplace=True)
     return result, mapping, audit
 
 
@@ -73,7 +80,7 @@ def recompute_crossings(rows):
     pieces, identity_map, segments = [], {}, {}
     for index, (identity, g) in enumerate(continuous_pieces(rows), 1):
         identity_map[index] = identity
-        segments[index] = sorted(int(i) for i in g.original_track.unique())
+        segments[index] = sorted({i for ids in g.source_track_ids for i in json.loads(ids)})
         pieces.append(g.assign(track=index))
     result = exchanges(pd.concat(pieces, ignore_index=True))
     result["source_segments_a"] = result.track_a.map(lambda i: json.dumps(segments[int(i)]))
@@ -81,29 +88,6 @@ def recompute_crossings(rows):
     result["track_a"] = result.track_a.map(identity_map)
     result["track_b"] = result.track_b.map(identity_map)
     return result
-
-
-def attach_review(events, flags, mapping):
-    statuses = {"Tracking looks correct": "accepted", "False peak": "excluded_by_reviewer",
-                "Uncertain": "uncertain", "Possible ID swap": "needs_identity_correction"}
-    output = events.copy()
-    review, evidence, notes = [], [], []
-    for _, event in events.iterrows():
-        pair = {int(event.track_a), int(event.track_b)}
-        matches = []
-        for flag in flags:
-            mapped = {mapping.get(int(i), int(i)) for i in json.loads(flag["track_ids"])}
-            # Acceptance pertains to the selected encounter, not every future encounter of a core.
-            if (mapped == pair and flag["category"] in statuses and
-                    event.overlap_start_s-.05 <= flag["time_s"] <= event.overlap_end_s+.05):
-                matches.append(flag)
-        labels = {statuses[f["category"]] for f in matches}
-        status = "unreviewed" if not labels else (next(iter(labels)) if len(labels) == 1 else "conflicting_review")
-        review.append(status)
-        evidence.append(json.dumps([f["id"] for f in matches]))
-        notes.append(" | ".join(f["note"] for f in matches if f["note"]))
-    output["review_status"], output["review_flag_ids"], output["review_notes"] = review, evidence, notes
-    return output
 
 
 def plot_review(data, events, manifest, output):
@@ -155,11 +139,16 @@ def main():
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--identity-links", type=Path, required=True, help="Explicit JSON links with supporting flag IDs; no automatic note parsing.")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--case", help="Export just this case from the source manifest.")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Use a new output directory to preserve earlier review exports")
     source = args.source.resolve()
     manifest = json.loads((source / "manifest.json").read_text(encoding="utf-8"))
+    if args.case:
+        manifest["cases"] = [item for item in manifest["cases"] if item["case"] == args.case]
+        if not manifest["cases"]:
+            parser.error(f"Case {args.case!r} is missing from the source manifest")
     spec = json.loads(args.identity_links.read_text(encoding="utf-8"))
     connection = sqlite3.connect((source / "review/flags.sqlite3").as_uri() + "?mode=ro", uri=True)
     connection.row_factory = sqlite3.Row
@@ -178,7 +167,10 @@ def main():
         all_audit.extend(dict(case=case, **row) for row in audit)
         rerun = recompute_crossings(corrected[case])
         events[case] = attach_review(rerun, case_flags, mapping)
-        old_events = pd.read_csv(source / "order_exchanges" / f"{case}_crossings.csv")
+        crossing_paths = sorted(source.glob(f"order_exchanges*/{case}_crossings.csv"))
+        if not crossing_paths:
+            raise FileNotFoundError(f"No original crossing table found for {case} under {source}")
+        old_events = pd.read_csv(crossing_paths[0])
         old_selected = old_events[old_events.selected]
         selected = events[case][events[case].selected]
         # Check whether editing IDs changes any screened crossing time/location.
@@ -207,13 +199,16 @@ def main():
         events[case].to_csv(review_dir / f"{case}_crossings.csv", index=False)
         selected[selected.review_status != "accepted"].to_csv(args.output / f"{case}_followup.csv", index=False)
     manifest["review"] = dict(original_source=str(source), flags_snapshot="flags_snapshot.json",
-                              identity_links="identity_links.json", gaps_interpolated=False, summary=summaries)
+                              identity_links="identity_links.json", gaps_interpolated=False,
+                              overlapping_positions="arithmetic_mean", summary=summaries)
     # Cache paths remain pointers to the original read-only fields; avoid copying ~400 MB.
     (args.output / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     plot_review(corrected, events, manifest, args.output)
     lines = ["# User-reviewed peak tracking", "", "Original detections and review database are unchanged.",
-             "Only explicitly documented segment identities were linked. `original_track` preserves every original ID.",
-             "All measured positions and timestamps are unchanged; gaps are neither filled nor connected in plots.",
+             "Overlapping detections of explicitly linked segments use the mean x and y. "
+             "`source_track_ids` lists the contributing IDs and `source_detection_count` identifies averaged rows.",
+             "Other detection fields come from the first contributing row, with the boundary flag set if any contributor touches it. "
+             "Timestamps and missing frames are preserved.",
              "Crossings were recomputed on uninterrupted shared histories using the original screen.", "",
              "| Case | Original candidates | After identity links | Tracking accepted | Excluded by reviewer | Uncertain | Unreviewed |",
              "|---|---:|---:|---:|---:|---:|---:|"]

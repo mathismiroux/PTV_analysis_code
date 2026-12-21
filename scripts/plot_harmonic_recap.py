@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 from copy import copy
 import csv
+from dataclasses import replace
 from pathlib import Path
 import re
 import sys
@@ -42,6 +43,10 @@ def load_cases(args):
             stored = volume._file.attrs.get("frequency_hz")
             if stored is not None and not np.isclose(float(stored), frequency):
                 raise SystemExit(f"Frequency metadata disagrees with filename: {path} ({stored} Hz)")
+            if args.normalize_by_inflow:
+                u_inf = float(volume._file.attrs.get("u_inf", np.nan))
+                if not np.isfinite(u_inf) or u_inf <= 0:
+                    raise SystemExit(f"Expected a positive inflow velocity in {path}")
         if getattr(args, "radial_average", None):
             plane = load_radial_harmonic(path, args)
         else:
@@ -50,6 +55,8 @@ def load_cases(args):
             )
             if args.min_r2 is not None:
                 plane = harmonic.apply_r2_mask(plane, args.component, args.min_r2)
+        if args.normalize_by_inflow:
+            plane = replace(plane, values=plane.values / u_inf)
         groups[expected[key][0]].append(plane)
     for case, _, frequency in CASES:
         if not groups[case]:
@@ -67,8 +74,29 @@ def plot_recap(args, groups, component_groups=None):
     maximum = max((float(values.max()) for values in finite if values.size), default=0.0)
     vmin, vmax = (0.0, maximum if maximum > 0 else 1.0) if args.vmin is None else (args.vmin, args.vmax)
     ncols = len(component_groups)
-    fig, grid = plt.subplots(4, ncols, figsize=(12 * ncols, 9), sharex=True, sharey=True,
-                             squeeze=False, constrained_layout=True)
+    manuscript = getattr(args, "manuscript_layout", False)
+    colorbar_label = args.colorbar_label or (
+        r"$A_q/U_\infty$" if args.normalize_by_inflow else None
+    )
+    if manuscript:
+        from scripts.plot_manuscript_radial_deficit import PANEL_HEIGHT_PT, WIDTH_INCHES
+
+        panel_w, panel_h = .56 * WIDTH_INCHES * 72, PANEL_HEIGHT_PT
+        left, right, bottom, top, gap_x, gap_y = 120, 83, 53, 47, 42, .25 * panel_h
+        width = left + ncols * panel_w + (ncols - 1) * gap_x + right
+        height = bottom + 4 * panel_h + 3 * gap_y + top
+        fig = plt.figure(figsize=(width / 72, height / 72))
+        grid = np.empty((4, ncols), dtype=object)
+        for row in range(4):
+            for col in range(ncols):
+                share = grid[0, 0] if row or col else None
+                grid[row, col] = fig.add_axes(
+                    [(left + col * (panel_w + gap_x)) / width,
+                     (bottom + (3 - row) * (panel_h + gap_y)) / height,
+                     panel_w / width, panel_h / height], sharex=share, sharey=share)
+    else:
+        fig, grid = plt.subplots(4, ncols, figsize=(12 * ncols, 9), sharex=True, sharey=True,
+                                 squeeze=False, constrained_layout=True)
     axes = grid.ravel()
     rows = []
     for column, (component, groups) in enumerate(component_groups.items()):
@@ -87,7 +115,8 @@ def plot_recap(args, groups, component_groups=None):
                     image.set_extent(extent)
             for row in case_rows:
                 row.update(recap_case=case, frequency_hz=frequency,
-                           min_valid_fraction=args.min_valid_fraction, rotor_diameter=args.rotor_diameter)
+                           min_valid_fraction=args.min_valid_fraction, rotor_diameter=args.rotor_diameter,
+                           amplitude_normalized_by_inflow=args.normalize_by_inflow)
                 if getattr(args, "radial_average", None):
                     row.update(radial_average=args.radial_average, radial_bin_width=args.radial_bin_width,
                                axis_y=args.axis_y, axis_z=args.axis_z, radial_min_cells=args.radial_min_cells,
@@ -100,21 +129,48 @@ def plot_recap(args, groups, component_groups=None):
             ax.set_title("")
             st = args.st_lf if case.endswith("LF") else args.st_hf
             case_label = case[:-2] + "\n" + rf"$St={st:g}$"
+            if manuscript:
+                ax.set_aspect("auto")
+                ax.set_facecolor("white")
+                ax.set_ylabel(r"$r/D$" if column == 0 else "")
+                ax.tick_params(labelbottom=ax is grid[-1, column], labelleft=column == 0)
+                case_label = case_label.replace("\n", ",\n")
             if column == 0:
-                ax.text(-0.12, 0.5, case_label, transform=ax.transAxes,
-                        ha="right", va="center", fontsize=11)
+                ax.text(-0.26 if manuscript else -0.16, 0.5, case_label, transform=ax.transAxes,
+                        ha="center", va="center", fontsize=12 if manuscript else 11)
             ax.set_xlabel("")
         grid[-1, column].set_xlabel("$x/D$")
     for index, ax in enumerate(axes):
         ax.annotate(f"({chr(ord('a') + index)})", xy=(0, 1), xycoords="axes fraction",
-                    xytext=(0, 5), textcoords="offset points",
+                    xytext=(0, 1 if manuscript else 5), textcoords="offset points",
                     ha="left", va="bottom", fontsize=12, annotation_clip=False)
     axes[-1].set_xlim(min(p.horizontal.min() for p in planes) / args.rotor_diameter,
                       max(p.horizontal.max() for p in planes) / args.rotor_diameter)
     axes[-1].set_ylim(0.0, 0.6)
-    fig.colorbar(axes[0].images[0], ax=list(axes), label=harmonic.colorbar_label(args.component, "amplitude") if ncols == 1 else "Harmonic amplitude (" + ", ".join(component_groups) + ")")
+    if manuscript:
+        for column, component in enumerate(component_groups):
+            grid[0, column].set_title(r"$A_{%s}$" % component, pad=15)
+    elif getattr(args, "column_titles", False):
+        for column, component in enumerate(component_groups):
+            grid[0, column].set_title({"u": "Streamwise", "v": "Vertical", "w": "Lateral"}[component] + rf" ($A_{component}$)", pad=24)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(args.output, dpi=args.dpi, bbox_inches="tight")
+    if manuscript:
+        import pymupdf
+        from scripts.plot_manuscript_radial_deficit import COLORBAR_LABEL_SIZE, COLORBAR_TICK_SIZE
+
+        bar_x = (width - right + 12) / width
+        bar = fig.colorbar(axes[0].images[0], cax=fig.add_axes(
+            [bar_x, bottom / height, 9 / width, (height - top - bottom) / height]))
+        bar.set_label(colorbar_label or r"Harmonic amplitude $[\mathrm{m\,s^{-1}}]$",
+                      fontsize=COLORBAR_LABEL_SIZE)
+        bar.ax.tick_params(labelsize=COLORBAR_TICK_SIZE)
+        pdf = args.output.with_suffix(".pdf")
+        fig.savefig(pdf, dpi=300)
+        with pymupdf.open(pdf) as doc:
+            doc[0].get_pixmap(dpi=300, alpha=False).save(pdf.with_suffix(".png"))
+    else:
+        fig.colorbar(axes[0].images[0], ax=list(axes), label=colorbar_label or (harmonic.colorbar_label(args.component, "amplitude") if ncols == 1 else "Harmonic amplitude (" + ", ".join(component_groups) + ")"))
+        fig.savefig(args.output, dpi=args.dpi, bbox_inches="tight")
     plt.close(fig)
     with args.output.with_suffix(".csv").open("w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=list(rows[0]))
@@ -124,7 +180,8 @@ def plot_recap(args, groups, component_groups=None):
         with args.output.with_suffix(".radial.csv").open("w", newline="", encoding="utf-8") as fh:
             writer = csv.writer(fh)
             writer.writerow(["case", "component", "source_file", "x_over_D", "r_over_D",
-                             "amplitude", "contributing_voxels", "contributing_sectors"])
+                             "amplitude_over_u_inf" if args.normalize_by_inflow else "amplitude",
+                             "contributing_voxels", "contributing_sectors"])
             for component, groups in component_groups.items():
                 for case, planes in groups.items():
                     for plane in planes:
@@ -165,11 +222,19 @@ def main():
     parser.add_argument("--exclude-distance", type=float, nargs="+", default=[1.625])
     parser.add_argument("--include-all-distances", action="store_true")
     parser.add_argument("--cmap", default="magma")
+    parser.add_argument("--colorbar-label", help="Explicit units or normalisation for the colour bar")
+    parser.add_argument("--normalize-by-inflow", action="store_true",
+                        help="Divide amplitudes by the saved inflow velocity; color limits are dimensionless")
+    parser.add_argument("--column-titles", action="store_true")
+    parser.add_argument("--manuscript-layout", action="store_true",
+                        help="Match the preceding radial phase map's physical panel dimensions")
     parser.add_argument("--vmin", type=float)
     parser.add_argument("--vmax", type=float)
     parser.add_argument("--dpi", type=int, default=220)
     parser.add_argument("--output", type=Path, default=Path("outputs/figures/harmonic_recap.png"))
     args = parser.parse_args()
+    if args.manuscript_layout and (not args.radial_average or len(set(args.components or (args.component,))) != 2):
+        parser.error("--manuscript-layout requires radial averaging and two components")
     if not np.isfinite(args.rotor_diameter) or args.rotor_diameter <= 0:
         parser.error("--rotor-diameter must be finite and positive")
     for name in ("min_r2", "min_valid_fraction"):
@@ -200,7 +265,11 @@ def main():
         component_args.component = component
         component_groups[component] = load_cases(component_args)
     args.component = next(iter(component_groups))
-    plot_recap(args, component_groups[args.component], component_groups)
+    style = ({"font.size": 12, "text.usetex": True, "font.family": "serif",
+              "font.serif": ["Computer Modern Roman"],
+              "text.latex.preamble": r"\renewcommand{\rmdefault}{ptm}"} if args.manuscript_layout else {})
+    with plt.rc_context(style):
+        plot_recap(args, component_groups[args.component], component_groups)
     print(f"Saved recap: {args.output.resolve()}")
     print(f"Saved manifest: {args.output.with_suffix('.csv').resolve()}")
 

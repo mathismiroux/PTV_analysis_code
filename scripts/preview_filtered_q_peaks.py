@@ -69,7 +69,7 @@ def extract_cache(source, cache, duration):
         temporary.replace(cache)
 
 
-def render(fields, x, y, t, rows, output, case, threshold, min_y, fps, station="1D"):
+def render(fields, x, y, t, rows, output, case, threshold, min_y, fps, station="1D", q_label="Q*"):
     histories = {identity: g.sort_values("frame") for identity, g in rows.groupby("track")}
     palette = ["#00ffff", "#7fff00", "#ff70ff", "#ffff00", "#58a6ff", "#ff944d",
                "#ff5566", "#bbaaff", "#00ddaa", "#ffccaa", "#aaddff", "#eeaaff"]
@@ -86,7 +86,7 @@ def render(fields, x, y, t, rows, output, case, threshold, min_y, fps, station="
                    vmin=0, vmax=100, aspect="equal")
     ax.set(xlabel="x/D", ylabel="y/D", ylim=(min_y, y[-1]),
            xlim=(x[0], x[-1]))
-    fig.colorbar(im, ax=ax, label="Exported Q* (display capped at 100)")
+    fig.colorbar(im, ax=ax, label=f"{q_label} (display capped at 100)")
     title = fig.suptitle("")
     dots = ax.scatter([], [], s=130, facecolors="none", linewidths=2.5, zorder=5)
     trails = LineCollection([], linewidths=2.8, zorder=4,
@@ -118,7 +118,7 @@ def render(fields, x, y, t, rows, output, case, threshold, min_y, fps, station="
                              bbox=dict(facecolor="black", edgecolor=color(p.track),
                                        alpha=.85, boxstyle="round,pad=.15"))
                  for _, p in active.iterrows()]
-        title.set_text(f"{case} · {station} · Q* ≥ {threshold:g} · y/D > {min_y:g} · t = {t[k]*.3:.3f} s\n"
+        title.set_text(f"{case} · {station} · {q_label} ≥ {threshold:g} · y/D > {min_y:g} · t = {t[k]*.3:.3f} s\n"
                        f"{len(active)} active peaks · IDs and 200 ms trails · colours identify tracks (reused)\n"
                        "New IDs indicate new track segments; no gaps bridged")
 
@@ -151,6 +151,8 @@ def render(fields, x, y, t, rows, output, case, threshold, min_y, fps, station="
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--threshold", type=float, default=40)
+    parser.add_argument("--q-sign", choices=("positive", "negative"), default="positive",
+                        help="Use exported Q or detect peaks in its negative.")
     parser.add_argument("--min-y", type=float, default=.3)
     parser.add_argument("--fps", type=float, default=10)
     parser.add_argument("--output", type=Path)
@@ -175,12 +177,21 @@ def main():
     inputs = {}
     for case in args.cases:
         if args.duration is not None:
-            sources = list(args.source_folder.glob(f"{case}_{args.station}__*allvar*.nc"))
+            stem = f"{case}_{args.station}"
+            pattern = f"{stem}__*allvar*.nc"
+            sources = list(args.source_folder.glob(pattern))
+            short_name = args.source_folder / f"{stem}.nc"
+            if not sources and short_name.is_file():
+                sources = [short_name]
             if len(sources) != 1:
-                parser.error(f"Expected one original {case} {args.station} export in {args.source_folder}, "
-                             f"matching {case}_{args.station}__*allvar*.nc; found {len(sources)}. "
-                             "Use --source-folder to select the original exports directory.")
+                parser.error(f"Expected one {case} {args.station} export in {args.source_folder}, "
+                             f"matching {pattern} or {short_name.name}; found {len(sources)}. "
+                             "Use --source-folder to select the exports directory.")
             inputs[case] = sources[0]
+            with h5py.File(inputs[case]) as src:
+                missing = [key for key in ("t", "x", "y", "z", "u", "v", "w", "qcri", "vorz") if key not in src]
+            if missing:
+                parser.error(f"{inputs[case]} is missing required variables: {', '.join(missing)}.")
         else:
             inputs[case] = pilot_folder / f"{case}_plane.h5"
             if not inputs[case].exists():
@@ -189,7 +200,12 @@ def main():
         for case, path in inputs.items():
             print(f"{case}: {path}")
         return
+    manifest_path = args.output / "manifest.json"
+    if args.render_only and manifest_path.is_file():
+        saved = json.loads(manifest_path.read_text(encoding="utf-8"))
+        args.q_sign = saved.get("q_sign", "positive")
     args.output.mkdir(parents=True, exist_ok=True)
+    q_label = "-Q*" if args.q_sign == "negative" else "Q*"
     reports = []
     for case in args.cases:
         cache = pilot_folder / f"{case}_plane.h5"
@@ -202,6 +218,8 @@ def main():
             provenance = json.loads(f.attrs["provenance"])
         if np.array_equal(fields["qcri"], fields["vorz"], equal_nan=True):
             raise ValueError("Q aliases vorticity")
+        if args.q_sign == "negative":
+            fields["qcri"] *= -1
         if args.render_only:
             import pandas as pd
             rows = pd.read_csv(args.output / f"{case}_detections.csv")
@@ -216,20 +234,20 @@ def main():
         rows.to_csv(args.output / f"{case}_detections.csv", index=False)
         summarize(rows, 16).to_csv(args.output / f"{case}_tracks.csv", index=False)
         print(f"{case}: {len(rows)} detections, {rows.track.nunique()} segments; rendering", flush=True)
-        render(fields, x, y, t, rows, args.output, case, args.threshold, args.min_y, args.fps, args.station)
+        render(fields, x, y, t, rows, args.output, case, args.threshold, args.min_y, args.fps, args.station, q_label)
         reports.append(dict(case=case, cache=fingerprint(cache), source_provenance=provenance,
                             detections=len(rows), segments=int(rows.track.nunique()),
                             analysed_frames=len(t), first_time_s=float(t[0]*.3),
                             last_time_s=float(t[-1]*.3)))
         print(f"Completed {case}", flush=True)
-    (args.output / "manifest.json").write_text(json.dumps(dict(
-        station=args.station, threshold=args.threshold, min_y_exclusive=args.min_y,
+    manifest_path.write_text(json.dumps(dict(
+        station=args.station, threshold=args.threshold, q_sign=args.q_sign, min_y_exclusive=args.min_y,
         fps=args.fps, display_frame_stride=2, trail_frame_intervals=40,
         prominence=2, separation_D=.023, cases=reports,
         notes="Full-plane peak detection; y filtering before association. No cross-threshold persistence test."
     ), indent=2), encoding="utf-8")
     (args.output / "README.md").write_text(
-        f"# Filtered {args.station} peak tracking\n\nQ* ≥ {args.threshold:g}, y/D > {args.min_y:g}. "
+        f"# Filtered {args.station} peak tracking\n\n{q_label} ≥ {args.threshold:g}, y/D > {args.min_y:g}. "
         f"Detection and association use {provenance['duration']:g}-second plane caches. All selected peaks shown; "
         "no minimum track-duration filter. Peaks leaving the selection end their segment. "
         "No cross-threshold persistence classification.\n\n"

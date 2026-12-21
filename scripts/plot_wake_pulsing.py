@@ -22,6 +22,7 @@ import h5py
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle, Wedge
 import numpy as np
 
@@ -244,11 +245,11 @@ def write_csvs(results, output):
                     phases.writerow(base + [np.degrees(phase)] + [r[k][j, i] for k in ("dm", "cy", "cz")])
 
 
-def plot_results(results, output, locations, bounds, min_harmonic_r2, sector=None):
+def plot_results(results, output, locations, bounds, min_harmonic_r2, sector=None, *, centroid_only=False):
     cases = sorted({r["case"] for r in results})
     # Use the shared case palette from the wake-profile line plots.
     colors = {case: _case_style(case, index)["color"] for index, case in enumerate(cases)}
-    for centroid in (False, True):
+    for centroid in ((True,) if centroid_only else (False, True)):
         fig = plt.figure(figsize=(13, 8), layout="constrained")
         gs = fig.add_gridspec(len(locations), 2, width_ratios=[1.25, 1])
         right = fig.add_subplot(gs[:, 1])
@@ -287,7 +288,15 @@ def plot_results(results, output, locations, bounds, min_harmonic_r2, sector=Non
         right.set(xlabel=r"$x/D$", ylabel=r"$A_c/D$" if centroid else r"$A_D$", ylim=(0, None),
                   title="Wake centroid pulsing" if centroid else "Wake deficit pulsing")
         right.grid(alpha=.2)
-        right.legend()
+        if centroid:
+            handles, _ = right.get_legend_handles_labels()
+            directions = [
+                Line2D([], [], color="black", linestyle="-", label="Vertical (y)"),
+                Line2D([], [], color="black", linestyle="--", label="Lateral (z)"),
+            ]
+            right.legend(handles=handles + directions)
+        else:
+            right.legend()
         name = "wake_centroid_pulsing" if centroid else "wake_deficit_pulsing"
         for extension in ("png", "pdf"):
             fig.savefig(output / f"{name}.{extension}", dpi=200)

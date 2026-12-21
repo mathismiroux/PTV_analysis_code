@@ -13,6 +13,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 import numpy as np
+from scipy.integrate import quad
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -20,7 +21,6 @@ from ptv_flow.forcing_response import ENERGY_FIELDS, cell_edges, clipped_widths,
 from scripts.common_mask_slab_velocity import align_axis
 from scripts.compare_slab_tke import trim_edge_slabs
 from scripts.plot_integrated_wake_deficit import _case_style, case_order
-from scripts.plot_radial_wake_deficit import combined_case_label
 
 
 CASES = ("Static", "SurgeLF", "SurgeHF", "PitchLF", "PitchHF")
@@ -57,7 +57,36 @@ def load_maps(path):
     return coordinates, maps, metadata
 
 
-def compare_station(station, loaded, bounds, edge_slabs):
+def rotor_disk_cell_areas(z_edges, y_edges, bounds):
+    """Area of each transverse cell inside the requested window and rotor disk."""
+    radius = .5
+    z_edges = np.clip(z_edges, *bounds["z"])
+    y_edges = np.clip(y_edges, *bounds["y"])
+    areas = np.zeros((len(z_edges) - 1, len(y_edges) - 1))
+    for iz, (z0, z1) in enumerate(zip(z_edges[:-1], z_edges[1:])):
+        for iy, (y0, y1) in enumerate(zip(y_edges[:-1], y_edges[1:])):
+            if z0 == z1 or y0 == y1:
+                continue
+            nearest_z, nearest_y = np.clip(0, z0, z1), np.clip(0, y0, y1)
+            if np.hypot(nearest_z, nearest_y) >= radius:
+                continue
+            if np.hypot(max(abs(z0), abs(z1)), max(abs(y0), abs(y1))) <= radius:
+                areas[iz, iy] = (z1 - z0) * (y1 - y0)
+                continue
+
+            def disk_width(y):
+                half_width = np.sqrt(max(0, radius**2 - y**2))
+                return max(0, min(z1, half_width) - max(z0, -half_width))
+
+            low, high = max(y0, -radius), min(y1, radius)
+            breaks = [sign * np.sqrt(radius**2 - z**2) for z in (z0, z1)
+                      if abs(z) < radius for sign in (-1, 1)]
+            areas[iz, iy] = quad(disk_width, low, high,
+                                 points=sorted({y for y in breaks if low < y < high}))[0]
+    return areas
+
+
+def compare_station(station, loaded, bounds, edge_slabs, rotor_disk=False):
     """Align saved maps without extrapolation, then intersect all case masks."""
     cases = sorted(loaded, key=case_order)
     metadata = loaded[cases[0]][2]
@@ -78,6 +107,11 @@ def compare_station(station, loaded, bounds, edge_slabs):
     edges = [cell_edges(c) for c in target]
     area = clipped_widths(edges[0], bounds["z"])[:, None] * clipped_widths(edges[1], bounds["y"])[None, :]
     requested_area = np.prod([hi - lo for lo, hi in bounds.values()])
+    if rotor_disk:
+        area = rotor_disk_cell_areas(edges[0], edges[1], bounds)
+        requested_area = rotor_disk_cell_areas(bounds["z"], bounds["y"], bounds).item()
+        if requested_area <= 0:
+            raise ValueError("The requested window does not intersect the rotor disk")
     aligned, masks, retained_bins = {}, [], []
     for case in cases:
         coords, maps, meta = loaded[case]
@@ -98,6 +132,8 @@ def compare_station(station, loaded, bounds, edge_slabs):
         bins = [dict(x_over_d=origin + (i + .5) * width, index=i) for i in range(first, last)]
         retained_bins.append({r["index"] for r in trim_edge_slabs(bins, edge_slabs)})
     common = np.logical_and.reduce(masks)
+    if rotor_disk:
+        common &= area[:, :, None] > 0
     bins = sorted(set.intersection(*retained_bins))
     if not bins:
         raise ValueError(f"No shared slabs after edge trimming at {station:g}D")
@@ -117,31 +153,54 @@ def compare_station(station, loaded, bounds, edge_slabs):
                       retained_slab_centres_D=[origin + (i + .5) * width for i in bins])
 
 
-def plot_comparison(rows, cases, output):
-    plt.rcParams.update({"font.size": 10, "pdf.fonttype": 42, "svg.fonttype": "none"})
-    fig, axes = plt.subplots(2, 2, figsize=(12, 7), sharex=True, layout="constrained")
-    panels = (("phase_locked_energy", "Coherent (phase-locked) energy", r"Energy [$(m/s)^2$]", 1),
-              ("total_energy", "Total fluctuation energy", r"Energy [$(m/s)^2$]", 1),
-              ("phase_locked_fraction", "Coherent / total", "Energy fraction [%]", 100),
-              ("residual_fraction", "Residual / total", "Energy fraction [%]", 100))
-    # Read down the left column, then down the right column.
-    for ax, (key, title, ylabel, scale) in zip(axes.T.flat, panels):
+def plot_comparison(rows, cases, output, u_inf=None):
+    from scripts.plot_upper_band_uv_profiles import FONT_SIZE, LEGEND_LABELS, WIDTH_INCHES
+
+    with plt.rc_context({"font.size": FONT_SIZE, "text.usetex": True,
+                         "font.family": "serif", "font.serif": ["Times"]}):
+        plot_manuscript_profiles(rows, cases, output, FONT_SIZE, LEGEND_LABELS, WIDTH_INCHES, u_inf)
+
+
+def plot_manuscript_profiles(rows, cases, output, font_size, labels, width, u_inf=None):
+    fig, axes = plt.subplots(1, 3, figsize=(width, 2.45), sharex=True, sharey=True,
+                             layout="constrained")
+    scale = 1 if u_inf is None else 1 / u_inf**2
+    panels = (("total_energy", "K"), ("phase_locked_energy", r"\tilde{K}"),
+              ("residual_energy", "K''"))
+    static_phase_reference = any(
+        row["case"] == "Static" and np.isfinite(row["phase_locked_energy"]) for row in rows
+    )
+    static_reference_color = "0.55"
+    for ax, letter, (key, symbol) in zip(axes, "abc", panels):
+        ylabel = (rf"${symbol}$ $[\mathrm{{m}}^2\,\mathrm{{s}}^{{-2}}]$" if u_inf is None
+                  else rf"${symbol}/U_\infty^2$")
         for case in cases:
             style = _case_style(CASES.index(case))
-            style.update(markersize=3, linewidth=1.5)
+            style.update(marker="o", markersize=1.5, linewidth=.8)
+            if case == "Static" and letter != "a":
+                style["color"] = static_reference_color
             for station in sorted({r["station_D"] for r in rows}):
-                segment = [r for r in rows if r["case"] == case and r["station_D"] == station]
+                segment = sorted((r for r in rows if r["case"] == case and r["station_D"] == station),
+                                 key=lambda r: r["x_D"])
                 ax.plot([r["x_D"] for r in segment], [scale * r[key] for r in segment], **style)
-        ax.set(title=title, ylabel=ylabel, ylim=(0, 100) if scale == 100 else (0, None))
-        ax.grid(alpha=.2)
-        ax.spines[["top", "right"]].set_visible(False)
-    for ax in axes[-1]:
-        ax.set_xlabel(r"Downstream $x/D$")
-    handles = [Line2D([], [], label=combined_case_label(c, .6, 1.5).replace("\n", " "),
-                      **_case_style(CASES.index(c))) for c in cases]
-    fig.legend(handles=handles, loc="outside upper center", ncol=len(cases), frameon=False)
-    fig.supxlabel("Energies sum u, v, w contributions. Static has no phase reference; only total energy is shown.", fontsize=9)
-    for suffix in ("png", "pdf", "svg"):
+        ax.set_title(f"({letter})", loc="left", fontsize=font_size, fontweight="normal", pad=4)
+        ax.set(xlabel=r"$x/D$", ylabel=ylabel,
+               xlim=(.5, 5.3), xticks=range(1, 6))
+        ax.tick_params(axis="y", labelleft=letter == "a")
+        ax.set_box_aspect(.75)
+        ax.grid(alpha=.18)
+        ax.set_axisbelow(True)
+    axes[0].set_ylim(bottom=0)
+    handles = [Line2D([], [], label=labels[c], **{
+        **_case_style(CASES.index(c)), "marker": "o", "markersize": 2.5, "linewidth": .8,
+    }) for c in cases]
+    if static_phase_reference:
+        handles.insert(1, Line2D([], [], label=r"Static, phase averaged at $St=0.6$",
+                                 color=static_reference_color, marker="o", markersize=2.5,
+                                 linewidth=.8))
+    fig.legend(handles=handles, loc="outside lower center", ncol=len(handles), frameon=False,
+               columnspacing=.9, handlelength=1.5, handletextpad=.45)
+    for suffix in ("pdf", "png", "svg"):
         fig.savefig(output / f"case_energy.{suffix}", dpi=300)
     plt.close(fig)
 
@@ -155,13 +214,30 @@ def main(argv=None):
     parser.add_argument("--exclude-stations", type=float, nargs="*", default=[1.625])
     parser.add_argument("--edge-slabs", type=int, default=1,
                         help="Remove this many geometric slabs per volume end (default: 1)")
+    parser.add_argument("--u-inf", type=float, help="Inflow velocity in m/s for normalizing the plotted energies")
+    parser.add_argument("--static-2hz-maps", type=Path,
+                        help="Directory containing Static_<station>D/forcing_response/energy_maps.h5 references")
+    parser.add_argument("--rotor-disk", action="store_true",
+                        help="Restrict common-support averaging to the disk r/D <= 0.5")
     args = parser.parse_args(argv)
+    if args.u_inf is not None and (not np.isfinite(args.u_inf) or args.u_inf <= 0):
+        parser.error("--u-inf must be finite and positive")
     if args.edge_slabs < 0 or not np.isfinite(args.exclude_stations).all():
         parser.error("Require nonnegative edge count and finite excluded stations")
     if args.output_folder.exists():
         parser.error("Choose a new output folder")
     cases = sorted(set(args.cases), key=case_order)
     groups = discover(args.root, args.pod_run, cases, args.exclude_stations)
+    if args.static_2hz_maps is not None:
+        if "Static" not in cases:
+            parser.error("--static-2hz-maps requires Static in --cases")
+        for station, group in groups.items():
+            path = args.static_2hz_maps / f"Static_{station:g}D" / "forcing_response" / "energy_maps.h5"
+            with h5py.File(path) as f:
+                metadata = json.loads(f.attrs["metadata_json"])
+            if metadata["case"] != "Static" or metadata["frequency_hz"] != 2:
+                raise ValueError(f"Expected a stationary energy map folded at 2 Hz: {path}")
+            group["Static"] = path
     loaded = {station: {c: load_maps(p) for c, p in group.items()} for station, group in groups.items()}
     bounds = {axis: (max(v[2][axis + "_bounds_D"][0] for g in loaded.values() for v in g.values()),
                      min(v[2][axis + "_bounds_D"][1] for g in loaded.values() for v in g.values()))
@@ -170,21 +246,26 @@ def main(argv=None):
         raise ValueError("No common requested y-z window")
     rows, audits = [], []
     for station, group in sorted(loaded.items()):
-        result, audit = compare_station(station, group, bounds, args.edge_slabs)
+        result, audit = compare_station(station, group, bounds, args.edge_slabs, args.rotor_disk)
         rows.extend(result)
         audit["sources"] = {c: str(p.resolve()) for c, p in groups[station].items()}
         audit["source_settings"] = {c: v[2] for c, v in group.items()}
         audits.append(audit)
     args.output_folder.mkdir(parents=True, exist_ok=False)
     write_csv(args.output_folder / "case_energy.csv", rows)
-    plot_comparison(rows, cases, args.output_folder)
+    plot_comparison(rows, cases, args.output_folder, args.u_inf)
+    static_method = ("Static is folded at the 2 Hz LF reference period. " if args.static_2hz_maps
+                     else "Static decomposition is undefined. ")
     manifest = dict(cases=cases, pod_run=args.pod_run, excluded_stations_D=args.exclude_stations,
                     edge_slabs_per_end=args.edge_slabs, common_requested_bounds_D=bounds,
+                    plot_u_inf_m_per_s=args.u_inf,
+                    rotor_disk_radius_D=.5 if args.rotor_disk else None,
                     case_colors={c: _case_style(CASES.index(c))["color"] for c in cases}, volumes=audits,
                     method="Saved voxel energies; linear alignment to cropped Static grid (or first selected case), "
                     "no extrapolation; intersection of case support; clipped cell-volume weights. "
                     "Geometric edge slabs removed per original volume; separate station segments. "
-                    "Coherent means in-sample phase-locked energy. Static decomposition is undefined. "
+                    "Coherent means in-sample phase-locked energy. "
+                    f"{static_method}"
                     "Coverage is shared across cases within each station; support can vary downstream. "
                     "Component-resolved u/v/w shares are not present in the saved maps.")
     (args.output_folder / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")

@@ -102,10 +102,89 @@ def calculate_components(source, loaded):
     return coherent
 
 
-def plot_profiles(rows, output, absolute=False, side_by_side=False):
+def load_components(path, volume):
+    coords, maps, reference = volume
+    with h5py.File(path) as f:
+        metadata = json.loads(f.attrs["metadata_json"])
+        keys = ("frequency_hz", "phase_bins", "phase_offset", "snapshots",
+                "min_valid_fraction", "min_phase_samples", "exclude_filled", "zero_invalid")
+        if any(metadata[key] != reference[key] for key in keys):
+            raise ValueError(f"Component cache uses different analysis settings: {path}")
+        for axis, expected in zip("zyx", coords):
+            np.testing.assert_array_equal(f[axis + "_D"][:], expected)
+        components = f["coherent_energy_uvw"][:]
+    np.testing.assert_allclose(components.sum(axis=0)[maps["support"]],
+                               maps["phase_locked_energy"][maps["support"]],
+                               rtol=1e-9, atol=1e-12)
+    return components
+
+
+def plot_case_panels(rows, output, u_inf):
+    from scripts.plot_upper_band_uv_profiles import FONT_SIZE, WIDTH_INCHES
+
+    # Match the physical axes dimensions of the three-panel case-energy figure.
+    panel_width, panel_height = 1.904, 1.428
+    width = 2 * WIDTH_INCHES / 3
+    left, right, bottom, top = .64, .06, .69, .25
+    gap = width - left - right - 2 * panel_width
+    row_gap = .30
+    height = bottom + 2 * panel_height + row_gap + top
+    with plt.rc_context({
+        "font.size": FONT_SIZE,
+        "font.family": "serif",
+        "font.serif": ["Computer Modern Roman"],
+        "text.usetex": True,
+        "text.latex.preamble": r"\renewcommand{\rmdefault}{ptm}",
+    }):
+        fig = plt.figure(figsize=(width, height))
+        quantities = (("coherent_energy", u_inf**2, r"$\tilde{K}_i/U_\infty^2$"),
+                      ("coherent_percent_of_total", 100, r"$\tilde{K}_i/K$"))
+        for row, (quantity, divisor, ylabel) in enumerate(quantities):
+            first = None
+            for column, case in enumerate(CASES):
+                x = left + column * (panel_width + gap)
+                y = bottom + (1 - row) * (panel_height + row_gap)
+                ax = fig.add_axes([x / width, y / height, panel_width / width, panel_height / height],
+                                  sharey=first)
+                if first is None:
+                    first = ax
+                case_rows = [r for r in rows if r["case"] == case]
+                for component, color, _, _ in COMPONENTS:
+                    for station in sorted({r["station_D"] for r in case_rows}):
+                        segment = sorted((r for r in case_rows if r["station_D"] == station),
+                                         key=lambda r: r["x_D"])
+                        ax.plot([r["x_D"] for r in segment],
+                                [r[f"{component}_{quantity}"] / divisor for r in segment],
+                                color=color, marker="o", markersize=1.5, linewidth=.8)
+                letter = "abcd"[row * len(CASES) + column]
+                ax.set_title(f"({letter})", loc="left", fontsize=FONT_SIZE, pad=4)
+                if row == 0:
+                    fig.text((x + panel_width / 2) / width, (y + panel_height + .07) / height,
+                             rf"{case[:-2]}, $St=0.6$", ha="center", va="bottom")
+                else:
+                    ax.set_xlabel(r"$x/D$")
+                ax.set(xlim=(.5, 5.3), xticks=range(1, 6))
+                ax.tick_params(axis="x", labelbottom=row == 1)
+                ax.tick_params(axis="y", labelleft=column == 0)
+                ax.grid(alpha=.18)
+                ax.set_axisbelow(True)
+            first.set(ylim=(0, None), ylabel=ylabel)
+        handles = [Line2D([], [], color=color, marker="o", markersize=2.5,
+                          linewidth=.8, label=label) for _, color, _, label in COMPONENTS]
+        fig.legend(handles=handles, loc="lower center", ncols=3, frameon=False,
+                   columnspacing=.9, handlelength=1.5, handletextpad=.45)
+        for suffix in ("png", "pdf", "svg"):
+            fig.savefig(output / f"coherent_components_side_by_side.{suffix}", dpi=300)
+        plt.close(fig)
+
+
+def plot_profiles(rows, output, absolute=False, side_by_side=False, u_inf=4.0):
+    if side_by_side:
+        plot_case_panels(rows, output, u_inf)
+        return
     plt.rcParams.update({"font.size": 11, "pdf.fonttype": 42, "svg.fonttype": "none"})
-    modes = [True, False] if side_by_side else [absolute]
-    fig, axes = plt.subplots(1, len(modes), figsize=(15, 5.8) if side_by_side else (10, 5.8),
+    modes = [absolute]
+    fig, axes = plt.subplots(1, len(modes), figsize=(10, 5.8),
                              squeeze=False, sharex=True, layout="constrained")
     for ax, panel_absolute in zip(axes.flat, modes):
         for case in CASES:
@@ -126,9 +205,9 @@ def plot_profiles(rows, output, absolute=False, side_by_side=False):
                for _, color, marker, label in COMPONENTS]
     handles += [Line2D([], [], color="0.3", linestyle=line, label=label)
                 for line, label in (("-", r"Surge, $St=0.6$"), ("--", r"Pitch, $St=0.6$"))]
-    fig.legend(handles=handles, loc="outside upper center", ncol=5 if side_by_side else 3, frameon=False)
+    fig.legend(handles=handles, loc="outside upper center", ncol=3, frameon=False)
     for suffix in ("png", "pdf", "svg"):
-        name = "coherent_components_side_by_side" if side_by_side else ("coherent_components_absolute" if absolute else "coherent_components")
+        name = "coherent_components_absolute" if absolute else "coherent_components"
         fig.savefig(output / f"{name}.{suffix}", dpi=300)
     plt.close(fig)
 
@@ -137,14 +216,21 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, nargs="?")
     parser.add_argument("--from-csv", type=Path, help="Replot saved component energies without reading velocity records")
-    parser.add_argument("--side-by-side", action="store_true", help="Plot absolute and normalized energies in one row")
+    parser.add_argument("--component-cache", type=Path, help="Read saved voxel-level component maps")
+    parser.add_argument("--rotor-disk", action="store_true", help="Limit averaging to common support within r/D <= 0.5")
+    parser.add_argument("--side-by-side", action="store_true", help="Plot normalized energies and coherent fractions in surge and pitch columns")
+    parser.add_argument("--u-inf", type=float, default=4.0, help="Inflow velocity in m/s for the side-by-side panels")
     parser.add_argument("--absolute", action="store_true", help="Plot absolute component coherent energies")
     parser.add_argument("--output-folder", type=Path, required=True)
     parser.add_argument("--pod-run", default="pod_energy_valid90")
     parser.add_argument("--exclude-stations", type=float, nargs="*", default=[1.625])
     parser.add_argument("--edge-slabs", type=int, default=1)
     args = parser.parse_args(argv)
+    if not np.isfinite(args.u_inf) or args.u_inf <= 0:
+        parser.error("--u-inf must be finite and positive")
     if args.from_csv is not None:
+        if args.component_cache is not None or args.rotor_disk:
+            parser.error("Spatial masks require voxel maps; use root and optionally --component-cache")
         with args.from_csv.open(newline="", encoding="utf-8") as stream:
             rows = [{key: value if key == "case" else float(value)
                      for key, value in row.items()} for row in csv.DictReader(stream)]
@@ -154,7 +240,7 @@ def main(argv=None):
             np.testing.assert_allclose(sum(row[f"{c}_coherent_energy"] for c in "uvw"),
                                        row["phase_locked_energy"], rtol=1e-9, atol=1e-12)
         args.output_folder.mkdir(parents=True, exist_ok=True)
-        plot_profiles(rows, args.output_folder, args.absolute, args.side_by_side)
+        plot_profiles(rows, args.output_folder, args.absolute, args.side_by_side, args.u_inf)
         print(f"Saved plot from {args.from_csv} to {args.output_folder.resolve()}")
         return
     if args.root is None:
@@ -176,13 +262,17 @@ def main(argv=None):
     args.output_folder.mkdir(parents=True)
     rows, audits = [], []
     for station, group in sorted(loaded.items()):
-        baseline, audit = compare_station(station, group, bounds, args.edge_slabs)
+        baseline, audit = compare_station(station, group, bounds, args.edge_slabs, args.rotor_disk)
         components = {}
         for case, volume in group.items():
+            filename = f"{case}_{station:g}D_components.h5"
+            if args.component_cache is not None:
+                components[case] = load_components(args.component_cache / filename, volume)
+                continue
             source = groups[station][case].parents[2] / "interpolated_velocity.nc"
             print(f"Computing coherent components: {case} {station:g}D", flush=True)
             components[case] = calculate_components(source, volume)
-            with h5py.File(args.output_folder / f"{case}_{station:g}D_components.h5", "w") as f:
+            with h5py.File(args.output_folder / filename, "w") as f:
                 f.attrs["source"] = str(source.resolve())
                 f.attrs["reference_energy_maps"] = str(groups[station][case].resolve())
                 f.attrs["metadata_json"] = json.dumps(volume[2])
@@ -196,7 +286,7 @@ def main(argv=None):
                 adjusted = dict(maps, phase_locked_energy=components[case][ic],
                                 residual_energy=maps["total_energy"] - components[case][ic])
                 selected[case] = coords, adjusted, meta
-            reduced, _ = compare_station(station, selected, bounds, args.edge_slabs)
+            reduced, _ = compare_station(station, selected, bounds, args.edge_slabs, args.rotor_disk)
             for row in reduced:
                 original = keyed[row["case"], row["x_D"]]
                 if row["supported_voxels"] != original["supported_voxels"]:
@@ -210,9 +300,11 @@ def main(argv=None):
         audit["sources"] = {c: str(p.resolve()) for c, p in groups[station].items()}
         audits.append(audit)
     write_csv(args.output_folder / "coherent_components.csv", rows)
-    plot_profiles(rows, args.output_folder, args.absolute, args.side_by_side)
+    plot_profiles(rows, args.output_folder, args.absolute, args.side_by_side, args.u_inf)
     manifest = dict(cases=list(CASES), strouhal=.6, frequency_hz=2.,
                     excluded_stations_D=args.exclude_stations, edge_slabs_per_end=args.edge_slabs,
+                    rotor_disk_radius_D=.5 if args.rotor_disk else None,
+                    component_cache=str(args.component_cache.resolve()) if args.component_cache else None,
                     requested_bounds_D=bounds, volumes=audits,
                     colors={c: color for c, color, _, _ in COMPONENTS},
                     definition="100 * spatial mean(component phase-locked energy) / spatial mean(total u+v+w fluctuation energy)",

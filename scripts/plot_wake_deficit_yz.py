@@ -11,6 +11,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import BoundaryNorm
+from matplotlib.patches import Circle
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -195,6 +196,12 @@ def main():
                                 statistics_source=str(ti_statistics_file(paths[case, distance], args.output_folder).resolve())
                                 if args.quantity == "turbulence-intensity" else None,
                                 valid_pixels=int(np.isfinite(values).sum())))
+    render_slices(args, panels, records, arrays)
+
+
+def render_slices(args, panels, records, arrays):
+    """Render extracted slices, also usable without rereading time series."""
+    ncols = len({column for _, column in panels})
     static_values = np.concatenate([p[2][np.isfinite(p[2])] for (r, c), p in panels.items() if r == 0])
     lo, hi = float(static_values.min()), float(static_values.max())
     if lo == hi:
@@ -234,6 +241,12 @@ def main():
                                  **color_options,
                                  shading="nearest", rasterized=True)
             ax.set_aspect("equal", adjustable="box")
+            # Nominal rotor edge in hub-centred transverse coordinates.
+            limits = ax.get_xlim(), ax.get_ylim()
+            ax.add_patch(Circle((0, 0), 0.5, fill=False, edgecolor="black",
+                                linestyle="--", linewidth=1.0, zorder=6))
+            ax.set_xlim(limits[0])
+            ax.set_ylim(limits[1])
             ax.tick_params(labelbottom=row == 4, labelleft=col == 0)
             if row == 0:
                 ax.set_title(rf"$x/D={used_x / args.rotor_diameter:.2f}$", fontsize=11)

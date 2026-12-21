@@ -338,6 +338,8 @@ def plot_profile_grid(
                     }
                 )
         ax.axhline(0.0, color="0.45", linestyle="--", linewidth=0.8, zorder=0)
+        if plane_axis == "radial":
+            ax.axhline(0.5, color="black", linestyle="--", linewidth=1.0, zorder=6)
         ax.axvline(0.0, color="0.45", linestyle=":", linewidth=0.8, zorder=0)
         ax.grid(True, color="0.75", linewidth=0.55, alpha=0.75)
         ax.set_title(rf"$x/D={panel_x_over_d:.2f}$")

@@ -1,0 +1,328 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[utf8]{inputenc}
+\usepackage[british]{babel}
+\usepackage[margin=19mm]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,longtable,float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\topfraction}{0.95}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.65}
+\title{Pooled-POD methods and results: verified replacement sections}
+\author{}
+\date{22 November 2026}
+\begin{document}
+\begin{center}
+{\large\bfseries Pooled-POD methods and results: verified replacement sections}\\[4pt]
+22 November 2026
+\end{center}
+\noindent\textit{Standalone review copy for PTV\_paper (10).
+The manuscript source was not supplied; these sections replace its POD
+methods and results. Figure letters A--C identify the replacement assets,
+not final manuscript numbering.}
+\renewcommand{\thefigure}{\Alph{figure}}
+\section{Methods}
+\subsection{Pooled proper orthogonal decomposition}
+\label{sec:pooled_pod_methods}
+
+Pooled proper orthogonal decomposition (POD) was applied to the instantaneous
+three-component velocity fluctuations of the stationary, LF surge, HF surge,
+LF pitch and HF pitch cases. Each measurement volume has its own basis,
+shared across its five cases. The comparisons below use the volumes centred
+at $x/D=1$, $2.25$, $3.5$ and $4.75$. The cases were aligned to the stationary
+grid within their common coordinate extent using linear interpolation without
+extrapolation; all contributing vectors had to be valid. The fixed common
+mask retains voxels with valid vectors in at least 50\% of the snapshots in
+every case. Previously interpolated samples count as available. Background-flow
+measurements do not enter this mask or the pooled basis. Each case's local mean
+was calculated from its valid observations. Remaining missing samples were
+replaced by this mean before subtraction, giving zero fluctuation. Energies
+and spectra therefore describe mean-filled fields on retained support, rather
+than a reconstruction of missing turbulence.
+
+Let $\boldsymbol{q}_c(t_n)$ contain all three fluctuation components of case $c$.
+With cell-volume weights $w_q=\Delta V_q/\sum_{q\in\Omega}\Delta V_q$, repeated
+for each component in the diagonal matrix $\boldsymbol{W}$, row $n$ of
+$\boldsymbol{X}_c$ is $\boldsymbol{q}_c(t_n)^{\mathsf T}\boldsymbol{W}^{1/2}$.
+The pooled covariance is
+\begin{equation}
+ \boldsymbol{C}_{\rm pool}=\frac{1}{5}\sum_{c=1}^{5}
+ \frac{\boldsymbol{X}_c^{\mathsf T}\boldsymbol{X}_c}{N_c}.
+ \label{eq:pooled_covariance}
+\end{equation}
+Each case receives equal statistical weight, with equal snapshot weights
+within cases. Individual case energies are not normalised before pooling,
+so more energetic fluctuations can have greater influence on the basis.
+The leading 100 modes were calculated using a randomised spatial-covariance
+subspace solver. The spatial modes $\boldsymbol{\phi}_j$ are orthonormal under
+$\boldsymbol{W}$ and ordered by pooled energy. Case-specific coefficients are
+the projections $a_{c,j}(t_n)=\boldsymbol{\phi}_j^{\mathsf T}
+\boldsymbol{W}\boldsymbol{q}_c(t_n)$. Their covariance need not be diagonal
+within an individual case, although spatial orthogonality makes the
+volume-integrated modal energies additive.
+
+Using population normalisation throughout, the modal energy and complete
+fluctuation-energy denominator are
+\begin{equation}
+ E_{c,j}=\frac{1}{2N_c}\sum_n(a_{c,j}(t_n)-\overline a_{c,j})^2,
+ \qquad
+ K_c=\frac{1}{2N_c}\sum_n
+ \boldsymbol{q}_c(t_n)^{\mathsf T}\boldsymbol{W}\boldsymbol{q}_c(t_n).
+ \label{eq:pooled_energy}
+\end{equation}
+The denominator $K_c$ includes energy outside the 100 saved modes. It should
+not be equated with earlier valid-observation energy estimates that use
+different support or missing-data treatment.
+
+For moving cases, recording phase is $\theta_n=(2\pi f_m t_n)\bmod 2\pi$,
+with $f_m=2$ and $5\,\mathrm{Hz}$ for LF and HF, respectively, and zero phase
+offset. This convention does not establish a common physical platform
+position across acquisitions. Let $\mu_{c,j,b}$ and $n_b$ be the coefficient
+mean and sample count in phase bin $b$ among 32 equal bins. Then
+\begin{equation}
+ E_{{\rm coh},c,j}=\frac12\sum_{b=1}^{32}\frac{n_b}{N_c}
+ (\mu_{c,j,b}-\overline a_{c,j})^2,
+ \qquad
+ E_{{\rm res},c,j}=\frac{1}{2N_c}\sum_n
+ (a_{c,j}(t_n)-\mu_{c,j,b(n)})^2.
+ \label{eq:pooled_phase_energy}
+\end{equation}
+The observed-count weighting gives $E_{c,j}=E_{{\rm coh},c,j}+E_{{\rm res},c,j}$.
+We distinguish leading-pair concentration
+$F_{c,2}=\sum_{j=1}^{2}E_{{\rm coh},c,j}/\sum_{j=1}^{100}E_{{\rm coh},c,j}$
+from resolved coherent contribution
+$G_{c,100}=\sum_{j=1}^{100}E_{{\rm coh},c,j}/K_c$.
+No forcing-phase partition is assigned to the stationary case.
+
+One-sided coefficient spectra were calculated separately for each recording
+using Welch's method, periodic Hann windows of four seconds, 50\% overlap,
+and mean removal within each window. The ten-second records provide four
+segments and approximately $0.25\,\mathrm{Hz}$ bin spacing. The energy spectrum
+of a selected pair is one half of the sum of its two coefficient spectra.
+
+For the LF pair, harmonic fits use the \emph{instantaneous} coefficients,
+with equal sample weights and an intercept:
+\begin{equation}
+ \widehat a_{c,j}(t)=b_{0,c,j}+b_{\cos,c,j}\cos(2\pi f_m t)
+                  +b_{\sin,c,j}\sin(2\pi f_m t),\qquad
+ R^2_{c,j}=1-\frac{\sum_n(a_{c,j}(t_n)-\widehat a_{c,j}(t_n))^2}
+ {\sum_n(a_{c,j}(t_n)-\overline a_{c,j})^2}.
+ \label{eq:pooled_harmonic_fit}
+\end{equation}
+Thus, $R^2$ is explained variance of the instantaneous coefficient, not
+goodness of fit to phase-bin means. The phase is
+$\varphi_{c,j}=\arg(b_{\cos,c,j}-\mathrm{i}b_{\sin,c,j})$;
+the reported difference is $\varphi_{c,2}-\varphi_{c,1}$ wrapped to
+$(-180^\circ,180^\circ]$ under the saved mode-sign convention.
+
+For leave-one-cycle-out prediction, cycles are indexed by $\lfloor f_m t_n\rfloor$.
+The held cycle is predicted using phase-bin means from all other cycles;
+the baseline uses their temporal mean. For a mode set $J$, the score is
+\begin{equation}
+ Q_J=1-\frac{\sum_{j\in J}\sum_n
+ (a_{c,j}(t_n)-\widehat\mu^{(-\ell(n))}_{c,j,b(n)})^2}
+ {\sum_{j\in J}\sum_n
+ (a_{c,j}(t_n)-\overline a^{(-\ell(n))}_{c,j})^2}.
+ \label{eq:pooled_prediction}
+\end{equation}
+Errors are accumulated over held samples before forming the ratio. Negative
+scores indicate poorer prediction than the training-record mean. This tests
+temporal repeatability conditional on a spatial basis fitted to the full
+recordings; it is not fully held-out POD validation, and neighbouring cycles
+may be dependent.
+
+The phase-conditioned pair field is
+$\widetilde{\boldsymbol{u}}^{(2)}_c(\boldsymbol{x},\theta)=
+\sum_{j=1}^{2}(\mu_{c,j}(\theta)-\overline a_{c,j})
+\boldsymbol{\phi}_j(\boldsymbol{x})$, with periodic linear interpolation
+between phase-bin centres for display. Component energies use full-volume
+weights and the count-weighted coefficient covariance, including cross terms.
+Unsupported cells remain blank. Approximate high-order eigenpairs, mean filling,
+finite-record phase fitting and changing spatial support between stations
+limit the interpretation of weak responses. Appendix~\ref{sec:pod_diagnostics}
+reports numerical checks and supporting diagnostics.
+
+\section{Results}
+\subsection{Modal organisation of the motion-induced wake response}
+\label{sec:pooled_pod_results}
+
+The preceding phase-conditioned analysis quantified the coherent velocity
+response. The pooled POD now examines its representation within the energetic
+fluctuation field, comparing case-specific contributions to shared spatial
+patterns within each measurement volume.
+
+Figure~\ref{fig:pod_A} compares modal-energy distributions and coefficient
+spectra. At $x/D=2.25$, modes 1--2 contain approximately 38.5\% and 43.9\%
+of total fluctuation energy for LF surge and pitch, respectively, decreasing
+to 24.9\% and 29.9\% at $x/D=3.5$. Pitch therefore places a larger fraction
+of its fluctuations in this pair at both stations. The pair also contains
+a larger fraction than in the stationary case at these locations, consistent
+with selective changes in the activity of the shared patterns.
+
+For both LF motions, the pair spectra exhibit a clear $2\,\mathrm{Hz}$ peak
+through $x/D=3.5$. At $x/D=4.75$, broader low-frequency contributions become
+prominent. Near the rotor, the HF response occupies a different pair:
+modes 3 and 4 are the two largest coherent contributors at $x/D=1$
+and show a distinct $5\,\mathrm{Hz}$ peak
+(Figure~\ref{fig:pod_A}i,j). Together, they contain 49.7\% and 59.2\% of
+the resolved coherent energy for HF surge and pitch, compared with 16.1\%
+and 15.0\% in modes 1--2. Weak HF content in the leading pair therefore does
+not establish the absence of an organised HF response.
+
+\begin{figure}[p]
+ \centering
+ \includegraphics[width=\textwidth]{figure_A_energy_frequency.pdf}
+ \caption{Modal energy and frequency content in the pooled POD.
+ (a--d) Cumulative energies normalised by each case's complete fluctuation
+ energy, including unsaved modes. (e--h) Energy spectra of modes 1--2 at
+ the corresponding stations. (i) HF spectra at $x/D=1$, comparing modes
+ 1--2 (dashed) with modes 3--4 (solid). (j) Coherent energy of individual
+ modes at $x/D=1$, normalised by complete case fluctuation energy.
+ Pair energy spectra are $\tfrac12(S_{a_ja_j}+S_{a_ka_k})$;
+ dotted lines mark the forcing frequencies (2 and 5\,Hz in e--h;
+ 5\,Hz in i). Modes are ordered by pooled energy, with a basis shared
+ across cases but calculated separately at each station.}
+ \label{fig:pod_A}
+\end{figure}
+
+Figure~\ref{fig:pod_B} separates coherent-energy concentration from its
+relative magnitude. At $x/D=2.25$, modes 1--2 capture 89.4\% and 85.4\%
+of the coherent energy resolved by all 100 modes for LF surge and pitch.
+The corresponding resolved coherent contributions are 34.5\% and 42.6\%
+of complete fluctuation energy, their largest fractions among the four
+selected stations. Pitch thus has the larger relative coherent contribution,
+although surge has the greater leading-pair concentration. At $x/D=3.5$,
+the resolved coherent fractions decrease to 20.0\% and 26.1\%, with the
+pair retaining 69.7\% and 71.5\% of that resolved coherent energy.
+
+The HF resolved coherent fractions are 5.9\% and 13.2\% for surge and pitch
+at $x/D=1$, decreasing to 1.4\% and 0.9\% at $x/D=2.25$ and below 0.3\%
+farther downstream. For LF, the fractions reach approximately 6\% for both
+motions at $x/D=4.75$. The all-100-mode prediction scores also fall, from
+0.39 and 0.47 at $x/D=2.25$ to 0.019 and 0.016 at $x/D=4.75$ for surge
+and pitch. The downstream LF phase estimate therefore has much weaker
+predictive support. HF scores are approximately zero at $x/D=2.25$ and
+negative farther downstream (Appendix~\ref{sec:pod_diagnostics}).
+
+\begin{figure}[tbp]
+ \centering
+ \includegraphics[width=\textwidth]{figure_B_coherent_energy.pdf}
+ \caption{Coherent-energy concentration and relative magnitude.
+ (a) Fraction $F_{c,2}$ of the coherent energy resolved by the 100 saved
+ modes captured by modes 1--2 for LF surge and pitch.
+ (b) Coherent energy resolved by all 100 modes relative to complete case
+ fluctuation energy, $G_{c,100}$, for all four moving cases.
+ Markers denote independently acquired volumes with separate pooled bases
+ and retained support; connecting lines guide the eye. The percentages
+ describe in-sample phase-conditioned estimates and are not prediction scores.}
+ \label{fig:pod_B}
+\end{figure}
+
+Figure~\ref{fig:pod_C} examines the LF pair's temporal and spatial organisation.
+The fitted coefficient phase differences at $x/D=2.25$ are $93.0^\circ$
+for surge and $93.6^\circ$ for pitch; at $x/D=3.5$ they are $86.8^\circ$
+and $85.1^\circ$. Together with the $84.3^\circ$ and $85.6^\circ$ values
+at $x/D=1$ (Appendix~\ref{sec:pod_diagnostics}), these near-quadrature
+relationships support an oscillatory-pair representation. However, the
+harmonic fits explain 78--84\% of the instantaneous coefficient variance
+at $x/D=2.25$, and 46--70\% at $x/D=3.5$. The latter pair coefficients
+therefore contain a larger \emph{fraction} of variance outside the fitted
+fundamental; this does not establish an increase in its absolute energy.
+
+The reconstructed fields at $x/D=2.25$ contain broad regions of opposite
+sign in both components (Figure~\ref{fig:pod_C}e--l). At recording phase
+$0^\circ$, the vertical field has a negative upstream lobe and a positive
+downstream lobe; a quarter-cycle later, its negative region occupies more
+of the central streamwise extent. The streamwise field also changes its
+distribution of positive and negative fluctuations. Surge and pitch display
+similar broad arrangements at these sampled phases, with visible amplitude
+differences under the common colour scale. These are case-specific combinations
+of shared modes, rather than independent mode-shape comparisons. Recording
+phases have not been aligned to a verified common platform position, and
+the maps do not establish vortex trajectories or convection velocities.
+
+The full-volume phase-conditioned pair is dominated by vertical velocity,
+which contributes approximately 54\%, 64\% and 73\% of its energy at
+$x/D=1$, $2.25$ and $3.5$ for both LF motions. Streamwise contributions
+decrease from approximately 41\% to 28\% and 19\%. These fractions refer
+to the retained pair, including coefficient cross terms, rather than the
+complete coherent field or the displayed plane alone.
+
+\begin{figure}[p]
+ \centering
+ \includegraphics[width=\textwidth]{figure_C_pair_organisation.pdf}
+ \caption{Temporal and spatial organisation of the LF leading pair.
+ (a--d) Centred phase-conditioned coefficients and equal-weight harmonic
+ fits to the instantaneous coefficients at 2\,Hz, divided by each
+ coefficient's full-record standard deviation. The fitted intercept is
+ retained before subtracting the full-record coefficient mean.
+ (e--l) Streamwise and vertical fluctuations reconstructed from the
+ phase-conditioned modes 1--2 at $x/D=2.25$, at recording phases $0^\circ$
+ and $90^\circ$. The nearest centreplane is $z/D=0.00097$; grey denotes
+ unsupported cells. All spatial panels use the same symmetric velocity
+ scale and omit the temporal mean. No case-specific phase shift is applied:
+ equal recording phases do not imply equal physical platform positions.
+ The phase differences in a--d concern modal coefficients, not velocity
+ components.}
+ \label{fig:pod_C}
+\end{figure}
+
+The shared-basis analysis identifies a concentrated LF coherent response,
+particularly at $x/D=2.25$, with approximately quadrature forcing-frequency
+coefficients. Pitch generally has a larger coherent contribution relative
+to total fluctuations through $x/D=3.5$, without consistently greater
+leading-pair concentration. The resolved coherent contribution and its
+temporal predictability weaken farther downstream. These observations
+characterise modal organisation on measured support; they do not establish
+transfer to residual turbulence or improved overall wake recovery.
+
+\clearpage
+\appendix
+\section{POD numerical and temporal diagnostics}
+\label{sec:pod_diagnostics}
+Tables~\ref{tab:pod_predictions} and~\ref{tab:pod_pair} retain the diagnostics supporting the main figures. All values were recalculated from the saved coefficients and modes; no new POD fit was performed. The 1.625D acquisition is excluded from these comparisons.
+\begin{table}[H]\centering\small
+\caption{Coherent fractions and temporal prediction. $F_2$: pair fraction of resolved coherent energy; $G_{100}$: resolved coherent fraction of complete energy; $Q_{100}$: held-cycle score. Fractions are percentages.}\label{tab:pod_predictions}
+\begin{tabular}{rlrrr}\toprule $x/D$ & Case & $F_2$ (\%) & $G_{100}$ (\%) & $Q_{100}$ \\ \midrule
+1 & Surge LF & 65.98 & 23.04 & 0.3035 \\
+1 & Pitch LF & 66.50 & 36.81 & 0.4475 \\
+1 & Surge HF & 16.09 & 5.91 & 0.0674 \\
+1 & Pitch HF & 15.00 & 13.19 & 0.1605 \\
+2.25 & Surge LF & 89.40 & 34.50 & 0.3853 \\
+2.25 & Pitch LF & 85.41 & 42.63 & 0.4689 \\
+2.25 & Surge HF & 2.90 & 1.44 & 0.0050 \\
+2.25 & Pitch HF & 10.28 & 0.87 & -0.0047 \\
+3.5 & Surge LF & 69.67 & 19.99 & 0.1838 \\
+3.5 & Pitch LF & 71.46 & 26.12 & 0.2547 \\
+3.5 & Surge HF & 8.80 & 0.22 & -0.0111 \\
+3.5 & Pitch HF & 28.21 & 0.22 & -0.0108 \\
+4.75 & Surge LF & 46.78 & 6.21 & 0.0188 \\
+4.75 & Pitch LF & 28.46 & 6.11 & 0.0158 \\
+4.75 & Surge HF & 5.43 & 0.29 & -0.0090 \\
+4.75 & Pitch HF & 6.34 & 0.26 & -0.0095 \\
+\bottomrule\end{tabular}\end{table}
+\begin{table}[H]\centering\small
+\caption{LF harmonic and component diagnostics. $R_j^2$ measures explained instantaneous coefficient variance. Component shares use the full-volume, phase-conditioned pair, including coefficient cross terms.}\label{tab:pod_pair}
+\begin{tabular}{rlrrrrrr}\toprule $x/D$ & Case & $\Delta\varphi$ ($^\circ$) & $R_1^2$ & $R_2^2$ & $u$ (\%) & $v$ (\%) & $w$ (\%) \\ \midrule
+1 & Surge LF & 84.31 & 0.718 & 0.674 & 41.30 & 54.36 & 4.34 \\
+1 & Pitch LF & 85.57 & 0.772 & 0.707 & 41.21 & 54.45 & 4.34 \\
+2.25 & Surge LF & 93.00 & 0.823 & 0.776 & 28.02 & 63.60 & 8.38 \\
+2.25 & Pitch LF & 93.60 & 0.835 & 0.814 & 28.12 & 63.48 & 8.40 \\
+3.5 & Surge LF & 86.83 & 0.460 & 0.647 & 19.31 & 72.83 & 7.86 \\
+3.5 & Pitch LF & 85.06 & 0.526 & 0.703 & 19.26 & 72.78 & 7.96 \\
+\bottomrule\end{tabular}\end{table}
+The weighted Gram matrix of all 100 modes was checked against the identity, and pooled eigenvalues against the equally weighted mean case modal variances. Coefficient energies, saved spectral variances and rectangular-periodogram integrals agree. Recomputed Welch spectra and phase partitions agree with the saved outputs. An independent group-by calculation verifies phase-energy closure and the held-cycle score. Reconstructed component energies include the off-diagonal coefficient covariance and sum to the pair coherent energy.
+\begin{table}[H]\centering\small
+\caption{Support and eigenpair diagnostics by station. Relative covariance eigenpair residuals assess numerical approximation; they are not statistical uncertainty. Support fractions refer to each station\textquotesingle s target grid.}\label{tab:pod_numerics}
+\begin{tabular}{rrrrr}\toprule $x/D$ & Support (\%) & Max. residual 1--4 & Max. residual 1--20 & Max. residual 1--100 \\ \midrule
+1 & 60.4 & 1e-08 & 0.00017 & 0.098 \\
+2.25 & 42.2 & 1.2e-09 & 5.8e-05 & 0.097 \\
+3.5 & 50.9 & 9.2e-10 & 2.2e-05 & 0.095 \\
+4.75 & 42.9 & 8.7e-10 & 1.4e-05 & 0.084 \\
+\bottomrule\end{tabular}\end{table}
+The maximum weighted orthogonality error is 5e-15, and the maximum per-mode phase-energy closure error is 2.2e-16 $\mathrm{m^2\,s^{-2}}$. Leading modes are numerically better resolved than the high-order tail.
+
+\end{document}

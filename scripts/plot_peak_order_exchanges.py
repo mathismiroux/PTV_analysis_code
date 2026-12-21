@@ -93,6 +93,7 @@ def main():
     titles = [CASE_LABELS.get(case, case) for case in cases]
     station = manifest.get("station", "1D")
     threshold, min_y = manifest["threshold"], manifest["min_y_exclusive"]
+    q_label = "-Q*" if manifest.get("q_sign") == "negative" else "Q*"
     data, events = {}, {}
     for case in cases:
         data[case] = pd.read_csv(SOURCE / f"{case}_detections.csv")
@@ -124,7 +125,7 @@ def main():
         Line2D([], [], marker="o", markerfacecolor="none", color="black",
                linestyle="none", label="Screened order exchange; label = track IDs")],
         fontsize=8, loc="upper left")
-    fig.suptitle(f"{station} · Q* ≥ {threshold:g} · y/D > {min_y:g} — projected streamwise order exchanges\n"
+    fig.suptitle(f"{station} · {q_label} ≥ {threshold:g} · y/D > {min_y:g} — projected streamwise order exchanges\n"
                  "Screen: same vorticity sign, ≥16 shared frames, Δx reaches both <−0.02D and >+0.02D",
                  fontsize=13)
     save(fig, "position_time_comparison")
@@ -156,7 +157,7 @@ def main():
                 ax.set(xlim=(start, stop), xlabel="Time (s)", ylabel="x/D",
                        title=f"{title} · {start:g}–{stop:g} s · {len(selected)} screened crossings")
                 ax.grid(alpha=.2)
-        fig.suptitle(f"{station} · Q* ≥ {threshold:g} · y/D > {min_y:g}\n"
+        fig.suptitle(f"{station} · {q_label} ≥ {threshold:g} · y/D > {min_y:g}\n"
                      "Two-second windows; circles = screened projected order exchanges; labels = track IDs")
         save(fig, "position_time_windows")
 
@@ -197,7 +198,7 @@ def main():
     save(fig, "example_pair_details")
     (OUTPUT / "examples.json").write_text(json.dumps(examples, indent=2), encoding="utf-8")
     lines = [f"# Projected order exchanges at {station}",
-             "", f"Source: Q* ≥{threshold:g}, y/D >{min_y:g}, first {duration:g} seconds; separate {cases[0]} and {cases[1]} recordings.",
+             "", f"Source: {q_label} ≥{threshold:g}, y/D >{min_y:g}, first {duration:g} seconds; separate {cases[0]} and {cases[1]} recordings.",
              "All saved segments appear in the overview; segments under 16 frames are grey. No smoothing or gap bridging.",
              "Circles flag same-sign pairs with ≥16 shared frames and streamwise separation reaching both sides of ±0.02D.",
              "This is an exploratory screen, not a validated physical-resolution or leapfrogging criterion.",

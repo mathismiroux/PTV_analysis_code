@@ -540,6 +540,7 @@ def plot_radial_group(
     ax.set_title(f"{case_key}: radial mean wake deficit", pad=12)
     ax.set_xlabel(r"$x/D$")
     ax.set_ylabel(r"$r/D$")
+    ax.axhline(0.5, color="black", linestyle="--", linewidth=1.0, zorder=6)
     output, manifest, data_output = available_radial_output_paths(
         output_folder,
         case_key,
@@ -650,6 +651,7 @@ def plot_combined_radial(groups: dict[str, list[RadialWakeVolume]], args: argpar
                                  vmax=hi if index == 0 else limit, shading="flat", rasterized=True)
         images.append(image)
         ax.set_ylabel(r"$r/D$")
+        ax.axhline(0.5, color="black", linestyle="--", linewidth=1.0, zorder=6)
         ax.text(-0.12, 0.5, combined_case_label(key, args.st_lf, args.st_hf),
                 transform=ax.transAxes, ha="right", va="center", fontsize=11)
         ax.tick_params(axis="x", labelbottom=index == len(rows) - 1)

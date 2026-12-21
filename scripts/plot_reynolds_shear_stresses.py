@@ -226,15 +226,17 @@ def legend(fig, cases=CASES):
     fig.legend(handles=handles, loc='outside upper center', ncol=len(cases), frameon=False)
 
 
-def supported_curve(ax, segment, values, case):
+def supported_curve(ax, segment, values, case, *, linestyle='-', markersize=3, marker=None, linewidth=1.5):
     """Coverage flags affect display only; all values remain in the CSV."""
     x = np.array([r['x_D'] for r in segment])
     y = np.asarray(values, dtype=float)
     coverage = np.array([r['coverage_fraction'] for r in segment])
     y = np.where(coverage >= DISPLAY_MIN_COVERAGE, y, np.nan)
-    style = dict(_case_style(CASES.index(case)), markersize=3, linewidth=1.5)
+    style = dict(_case_style(CASES.index(case)), markersize=markersize, linewidth=linewidth, linestyle=linestyle)
+    if marker is not None:
+        style['marker'] = marker
     # Dashed connections denote incomplete support, not inferred missing data.
-    ax.plot(x, y, color=style['color'], linestyle=':', linewidth=1, alpha=.7)
+    ax.plot(x, y, color=style['color'], linestyle=':', linewidth=min(1, linewidth), alpha=.7)
     ax.plot(x, np.where(coverage >= DISPLAY_SOLID_COVERAGE, y, np.nan), **style)
     style.update(linestyle='none', markerfacecolor='white')
     ax.plot(x, np.where(coverage < DISPLAY_SOLID_COVERAGE, y, np.nan), **style)

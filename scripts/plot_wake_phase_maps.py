@@ -153,12 +153,70 @@ def load_radial(path, args):
                                   phase_contributors=contributors.tolist(), mean_contributors=mean_contributors.tolist()))
 
 
+def manuscript_radial_figure(columns, args, lo, hi, limit, mean_label, phase_label):
+    from scripts.plot_manuscript_radial_deficit import (
+        COLORBAR_LABEL_SIZE, COLORBAR_TICK_SIZE, FONT_SIZE, PANEL_HEIGHT_PT, WIDTH_INCHES,
+    )
+
+    top, bottom, hspace = .947, .105, .25
+    height = PANEL_HEIGHT_PT * (5 + 4 * hspace) / (72 * (top - bottom))
+    ncols = len(columns)
+    panel_width = .56 * WIDTH_INCHES
+    gap = .55 if ncols > 1 else 0
+    width = WIDTH_INCHES + (ncols - 1) * (panel_width + gap)
+    fig, axes = plt.subplots(5, ncols, figsize=(width, height), sharex=True, sharey=True, squeeze=False)
+    fig.subplots_adjust(left=.24 * WIDTH_INCHES / width, right=1 - .20 * WIDTH_INCHES / width,
+                        top=top, bottom=bottom, hspace=hspace, wspace=gap / panel_width)
+    images = []
+    for row in range(5):
+        for col, (title, planes) in enumerate(columns):
+            ax = axes[row, col]
+            for plane in planes:
+                mesh = ax.pcolormesh(plane["x"], plane["vertical"], plane["data"][row],
+                                     shading="nearest", rasterized=True,
+                                     cmap=args.mean_cmap if row == 0 else args.phase_cmap,
+                                     vmin=lo if row == 0 else -limit, vmax=hi if row == 0 else limit)
+            if col == 0:
+                images.append(mesh)
+                ax.set_ylabel(r"$r/D$")
+                label = "Temporal\nmean" if row == 0 else rf"$\phi = {(row-1)*90}^\circ$"
+                ax.text(-.31, .5, label, transform=ax.transAxes, ha="center", va="center", fontsize=FONT_SIZE)
+            if row == 0 and title:
+                ax.set_title(title, fontsize=FONT_SIZE, fontweight="normal", pad=10)
+            ax.set_yticks([0., .25, .5])
+            ax.tick_params(labelbottom=row == 4, labelleft=col == 0, length=3)
+            ax.annotate(f"({chr(97 + row * ncols + col)})", (0, 1), xycoords="axes fraction",
+                        xytext=(0, 1), textcoords="offset points", va="bottom")
+    for ax in axes[-1]:
+        ax.set_xlabel(r"$x/D$")
+    axes[-1, 0].set_xticks(range(1, 6))
+    if args.transverse_limits is not None:
+        axes[-1, 0].set_ylim(*args.transverse_limits)
+    bars = ((images[0], axes[0, 0].get_position(), axes[0, 0].get_position(), mean_label),
+            (images[-1], axes[-1, 0].get_position(), axes[1, 0].get_position(), phase_label))
+    for image, lower, upper, label in bars:
+        bar_x = 1 - (1 - .828) * WIDTH_INCHES / width
+        bar = fig.colorbar(image, cax=fig.add_axes(
+            [bar_x, lower.y0, .019 * WIDTH_INCHES / width, upper.y1 - lower.y0]))
+        bar.locator = plt.MaxNLocator(nbins=5)
+        bar.update_ticks()
+        bar.set_label(label, fontsize=COLORBAR_LABEL_SIZE)
+        bar.ax.tick_params(length=3, labelsize=COLORBAR_TICK_SIZE)
+    return fig
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("input", type=Path, nargs="?", default=DEFAULT_INPUT)
     p.add_argument("--output-folder", type=Path)
     p.add_argument("--case", default="SurgeLF")
+    p.add_argument("--title", help="Override the figure title")
+    p.add_argument("--formats", nargs="+", choices=("png", "pdf"), default=["png", "pdf"])
     p.add_argument("--radial", action="store_true", help="Average the measured upper half-wake in radial bins")
+    p.add_argument("--manuscript-layout", action="store_true",
+                   help="Match the radial deficit figure's page and panel dimensions")
+    p.add_argument("--compare-hf", action="store_true",
+                   help="Show 2 Hz surge on the left and 5 Hz surge on the right")
     p.add_argument("--radial-bin-width", type=float, default=25)
     p.add_argument("--min-radial-cells", type=int, default=3)
     p.add_argument("--rotor-y", type=float, default=0)
@@ -181,6 +239,10 @@ def main(argv=None):
                    help="Displayed transverse coordinate / D range (y/D for a z plane)")
     p.add_argument("--phase-limit", type=float, help="Symmetric coherent colour limit, in units of U_inf")
     args = p.parse_args(argv)
+    if args.manuscript_layout and (not args.radial or args.title):
+        p.error("--manuscript-layout requires --radial and omits the figure title")
+    if args.compare_hf and (not args.manuscript_layout or args.case != "SurgeLF"):
+        p.error("--compare-hf requires --manuscript-layout and --case SurgeLF")
     if not np.isfinite([args.radial_bin_width, args.rotor_y, args.rotor_z]).all() or args.radial_bin_width <= 0 or args.min_radial_cells < 1:
         p.error("Require positive radial width, at least one radial cell, and finite rotor coordinates")
     if not np.isfinite(args.rotor_diameter) or args.rotor_diameter <= 0 or not 0 <= args.crop_fraction < .5 or not 0 <= args.min_valid_fraction <= 1:
@@ -191,19 +253,30 @@ def main(argv=None):
         p.error("--mean-limits must be finite and increasing")
     if args.transverse_limits is not None and (not np.isfinite(args.transverse_limits).all() or args.transverse_limits[0] >= args.transverse_limits[1]):
         p.error("--transverse-limits must be finite and increasing")
-    files = []
+    cases = ("SurgeLF", "SurgeHF") if args.compare_hf else (args.case,)
+    files = {case: [] for case in cases}
     for path in discover_phase_average_files(args.input):
         if args.input.is_dir() and not path.is_relative_to(args.input.resolve()):
             continue
         with h5py.File(path) as f:
             case, _, distance = parse_case_distance(str(f.attrs.get("label", path.parent.name)))
-        if case == args.case and not (args.exclude_1_625d and distance is not None and np.isclose(distance, 1.625)):
-            files.append(path)
-    if not files:
-        p.error(f"No phase averages found for {args.case}")
+        if case in files and not (args.exclude_1_625d and distance is not None and np.isclose(distance, 1.625)):
+            files[case].append(path)
     loader = load_radial if args.radial else load_plane
-    planes = [loader(path, args) for path in select_case_frequency_files(files)]
-    planes.sort(key=lambda plane: plane["x"][0])
+    by_case = {}
+    for case in cases:
+        if not files[case]:
+            p.error(f"No phase averages found for {case}")
+        group = [loader(path, args) for path in select_case_frequency_files(files[case])]
+        group.sort(key=lambda plane: plane["x"][0])
+        for plane in group:
+            plane["metadata"]["case"] = case
+        if args.compare_hf:
+            expected = 5 if case == "SurgeHF" else 2
+            if not all(np.isclose(plane["metadata"]["frequency_hz"], expected) for plane in group):
+                p.error(f"Expected {expected} Hz phase averages for {case}")
+        by_case[case] = group
+    planes = [plane for group in by_case.values() for plane in group]
     mean_values = np.concatenate([r["data"][0].ravel() for r in planes])
     fluctuations = np.concatenate([r["data"][1:].ravel() for r in planes])
     if not np.isfinite(mean_values).any() or not np.isfinite(fluctuations).any():
@@ -212,10 +285,21 @@ def main(argv=None):
     if lo == hi:
         lo, hi = lo-.01, hi+.01
     limit = args.phase_limit or max(float(np.nanmax(abs(fluctuations))), 1e-6)
-    fig, axes = plt.subplots(5, 1, figsize=(12, 10), sharex=True, sharey=True, layout="constrained")
     mean_component = args.mean_component or args.component
     mean_label = r"$\overline{|\mathbf{u}(t)|}/U_\infty$" if mean_component == "mean-speed" else rf"$\overline{{{mean_component}}}/U_\infty$"
     phase_label = rf"$\widetilde{{{args.component}}}/U_\infty$"
+    if args.manuscript_layout:
+        from scripts.plot_manuscript_radial_deficit import FONT_SIZE
+
+        with plt.rc_context({"font.size": FONT_SIZE, "text.usetex": True, "font.family": "serif",
+                             "font.serif": ["Computer Modern Roman"],
+                             "text.latex.preamble": r"\renewcommand{\rmdefault}{ptm}"}):
+            columns = ([(r"Surge, $St=0.6$ (2 Hz)", by_case["SurgeLF"]),
+                        (r"Surge, $St=1.5$ (5 Hz)", by_case["SurgeHF"])]
+                       if args.compare_hf else [("", planes)])
+            fig = manuscript_radial_figure(columns, args, lo, hi, limit, mean_label, phase_label)
+            return save_phase_figure(fig, args, mean_component, planes, lo, hi, limit)
+    fig, axes = plt.subplots(5, 1, figsize=(12, 10), sharex=True, sharey=True, layout="constrained")
     for row, ax in enumerate(axes):
         for plane in planes:
             mesh = ax.pcolormesh(plane["x"], plane["vertical"], plane["data"][row], shading="nearest",
@@ -232,14 +316,28 @@ def main(argv=None):
     if args.transverse_limits is not None:
         axes[-1].set_ylim(*args.transverse_limits)
     geometry = "radial average, upper half-wake" if args.radial else f"{args.plane_axis} ≈ {args.plane_value:g}"
-    fig.suptitle(f"{args.case} — {geometry}; coherent wake response")
+    fig.suptitle(args.title or f"{args.case} — {geometry}; coherent wake response")
+    return save_phase_figure(fig, args, mean_component, planes, lo, hi, limit)
+
+
+def save_phase_figure(fig, args, mean_component, planes, lo, hi, limit):
     output = args.output_folder or (args.input if args.input.is_dir() else args.input.parent)/"figures"/"wake_phase_maps"
     output.mkdir(parents=True, exist_ok=True)
     name = f"{args.case}_{args.component}_mean-{mean_component}_{args.plane_axis}{args.plane_value:g}"
     if args.radial:
         name = f"{args.case}_{args.component}_mean-{mean_component}_radial"
-    for suffix in ("png", "pdf"):
-        fig.savefig(output/f"{name}.{suffix}", dpi=250)
+    if args.compare_hf:
+        name = f"SurgeLF_SurgeHF_{args.component}_mean-{mean_component}_radial"
+    if args.manuscript_layout and "pdf" in args.formats and "png" in args.formats:
+        import pymupdf
+
+        pdf = output / f"{name}.pdf"
+        fig.savefig(pdf, dpi=300)
+        with pymupdf.open(pdf) as doc:
+            doc[0].get_pixmap(dpi=300, alpha=False).save(pdf.with_suffix(".png"))
+    else:
+        for suffix in args.formats:
+            fig.savefig(output / f"{name}.{suffix}", dpi=300 if args.manuscript_layout else 250)
     plt.close(fig)
     settings = {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items()}
     settings.update(volumes=[r["metadata"] for r in planes], mean_limits=[lo, hi], phase_limit=limit,

@@ -221,10 +221,13 @@ python scripts/apply_peak_review.py --source outputs/figures/q_peak_1D_Q60_y030_
 ```
 
 Use a new output directory for a later review export. The earliest segment's
-ID becomes the reviewed identity; every row retains `original_track`. Joins
-with overlapping times or different vorticity signs are rejected. Positions,
-timestamps and missing frames are unchanged. Crossing detection is rerun on
-continuous shared histories, so no order exchange is inferred through a gap.
+ID becomes the reviewed identity. For explicitly linked segments with the
+same vorticity sign, overlapping detections are reduced to one point at the
+arithmetic mean of their x and y positions. `source_track_ids` lists the
+contributing IDs and `source_detection_count` records how many were averaged.
+Joins with different vorticity signs are rejected. Timestamps and missing
+frames are preserved. Crossing detection is rerun on continuous shared
+histories, so no order exchange is inferred through a gap.
 The interactive reviewer also leaves gaps in these linked trajectories.
 
 The new directory contains a manifest pointing to the original plane caches,

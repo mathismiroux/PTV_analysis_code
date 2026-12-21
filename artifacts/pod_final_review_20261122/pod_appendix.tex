@@ -1,0 +1,43 @@
+\section{POD numerical and temporal diagnostics}
+\label{sec:pod_diagnostics}
+Tables~\ref{tab:pod_predictions} and~\ref{tab:pod_pair} retain the diagnostics supporting the main figures. All values were recalculated from the saved coefficients and modes; no new POD fit was performed. The 1.625D acquisition is excluded from these comparisons.
+\begin{table}[H]\centering\small
+\caption{Coherent fractions and temporal prediction. $F_2$: pair fraction of resolved coherent energy; $G_{100}$: resolved coherent fraction of complete energy; $Q_{100}$: held-cycle score. Fractions are percentages.}\label{tab:pod_predictions}
+\begin{tabular}{rlrrr}\toprule $x/D$ & Case & $F_2$ (\%) & $G_{100}$ (\%) & $Q_{100}$ \\ \midrule
+1 & Surge LF & 65.98 & 23.04 & 0.3035 \\
+1 & Pitch LF & 66.50 & 36.81 & 0.4475 \\
+1 & Surge HF & 16.09 & 5.91 & 0.0674 \\
+1 & Pitch HF & 15.00 & 13.19 & 0.1605 \\
+2.25 & Surge LF & 89.40 & 34.50 & 0.3853 \\
+2.25 & Pitch LF & 85.41 & 42.63 & 0.4689 \\
+2.25 & Surge HF & 2.90 & 1.44 & 0.0050 \\
+2.25 & Pitch HF & 10.28 & 0.87 & -0.0047 \\
+3.5 & Surge LF & 69.67 & 19.99 & 0.1838 \\
+3.5 & Pitch LF & 71.46 & 26.12 & 0.2547 \\
+3.5 & Surge HF & 8.80 & 0.22 & -0.0111 \\
+3.5 & Pitch HF & 28.21 & 0.22 & -0.0108 \\
+4.75 & Surge LF & 46.78 & 6.21 & 0.0188 \\
+4.75 & Pitch LF & 28.46 & 6.11 & 0.0158 \\
+4.75 & Surge HF & 5.43 & 0.29 & -0.0090 \\
+4.75 & Pitch HF & 6.34 & 0.26 & -0.0095 \\
+\bottomrule\end{tabular}\end{table}
+\begin{table}[H]\centering\small
+\caption{LF harmonic and component diagnostics. $R_j^2$ measures explained instantaneous coefficient variance. Component shares use the full-volume, phase-conditioned pair, including coefficient cross terms.}\label{tab:pod_pair}
+\begin{tabular}{rlrrrrrr}\toprule $x/D$ & Case & $\Delta\varphi$ ($^\circ$) & $R_1^2$ & $R_2^2$ & $u$ (\%) & $v$ (\%) & $w$ (\%) \\ \midrule
+1 & Surge LF & 84.31 & 0.718 & 0.674 & 41.30 & 54.36 & 4.34 \\
+1 & Pitch LF & 85.57 & 0.772 & 0.707 & 41.21 & 54.45 & 4.34 \\
+2.25 & Surge LF & 93.00 & 0.823 & 0.776 & 28.02 & 63.60 & 8.38 \\
+2.25 & Pitch LF & 93.60 & 0.835 & 0.814 & 28.12 & 63.48 & 8.40 \\
+3.5 & Surge LF & 86.83 & 0.460 & 0.647 & 19.31 & 72.83 & 7.86 \\
+3.5 & Pitch LF & 85.06 & 0.526 & 0.703 & 19.26 & 72.78 & 7.96 \\
+\bottomrule\end{tabular}\end{table}
+The weighted Gram matrix of all 100 modes was checked against the identity, and pooled eigenvalues against the equally weighted mean case modal variances. Coefficient energies, saved spectral variances and rectangular-periodogram integrals agree. Recomputed Welch spectra and phase partitions agree with the saved outputs. An independent group-by calculation verifies phase-energy closure and the held-cycle score. Reconstructed component energies include the off-diagonal coefficient covariance and sum to the pair coherent energy.
+\begin{table}[H]\centering\small
+\caption{Support and eigenpair diagnostics by station. Relative covariance eigenpair residuals assess numerical approximation; they are not statistical uncertainty. Support fractions refer to each station\textquotesingle s target grid.}\label{tab:pod_numerics}
+\begin{tabular}{rrrrr}\toprule $x/D$ & Support (\%) & Max. residual 1--4 & Max. residual 1--20 & Max. residual 1--100 \\ \midrule
+1 & 60.4 & 1e-08 & 0.00017 & 0.098 \\
+2.25 & 42.2 & 1.2e-09 & 5.8e-05 & 0.097 \\
+3.5 & 50.9 & 9.2e-10 & 2.2e-05 & 0.095 \\
+4.75 & 42.9 & 8.7e-10 & 1.4e-05 & 0.084 \\
+\bottomrule\end{tabular}\end{table}
+The maximum weighted orthogonality error is 5e-15, and the maximum per-mode phase-energy closure error is 2.2e-16 $\mathrm{m^2\,s^{-2}}$. Leading modes are numerically better resolved than the high-order tail.

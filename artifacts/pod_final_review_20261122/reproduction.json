@@ -1,0 +1,41 @@
+{
+  "script": {
+    "path": "C:\\Users\\mathismiroux\\OneDrive - Delft University of Technology\\Documents\\PhD_code\\PTV_code\\scripts\\finalize_pooled_pod_section.py",
+    "bytes": 18122,
+    "sha256": "9320aae6b4ebc303c091fe00d490026813cc5f2a0c96bd168677e8d73d0b4f47"
+  },
+  "stations": [
+    1.0,
+    2.25,
+    3.5,
+    4.75
+  ],
+  "dependencies": [
+    {
+      "path": "C:\\Users\\mathismiroux\\OneDrive - Delft University of Technology\\Documents\\PhD_code\\PTV_code\\scripts\\plot_modal_phase_energy.py",
+      "bytes": 12616,
+      "sha256": "c128154364efe09ea0e4a66404659f22790070ee85d192e13da0c71e7c496ed3"
+    },
+    {
+      "path": "C:\\Users\\mathismiroux\\OneDrive - Delft University of Technology\\Documents\\PhD_code\\PTV_code\\scripts\\compare_pod_pair.py",
+      "bytes": 12487,
+      "sha256": "162b142a9353fb2dcb7df40cfe03a4962cdec540ab51806b1494dc7ffc9f8146"
+    },
+    {
+      "path": "C:\\Users\\mathismiroux\\OneDrive - Delft University of Technology\\Documents\\PhD_code\\PTV_code\\scripts\\plot_lf_pair_structure.py",
+      "bytes": 15160,
+      "sha256": "7400f2322a9b0bd11685ec75c3d5efed36eb5bfa3346ae8f398e3696b0df4506"
+    },
+    {
+      "path": "C:\\Users\\mathismiroux\\OneDrive - Delft University of Technology\\Documents\\PhD_code\\PTV_code\\ptv_flow\\pod_spectra.py",
+      "bytes": 11208,
+      "sha256": "e417fd5c5fc9c8aec8eb4542a5fb5644542f3ba34104b8a61323c77a0605b61a"
+    },
+    {
+      "path": "C:\\Users\\mathismiroux\\OneDrive - Delft University of Technology\\Documents\\PhD_code\\PTV_code\\ptv_flow\\pooled_pod.py",
+      "bytes": 16702,
+      "sha256": "dfa268407db37fbeb50b64aa7a0b4672edbb694b437396e462e3133c4716ebeb"
+    }
+  ],
+  "purpose": "Recompute derived statistics from saved POD; preserve all prior outputs; no new POD fit"
+}

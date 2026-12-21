@@ -1,0 +1,162 @@
+{
+  "records": [
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan\\Static_1D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9939054123345166,
+      "export_to_curl_slope": 1.0544296453075996
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan\\SurgeLF_1D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9945483358194749,
+      "export_to_curl_slope": 1.0575180479745838
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan_pitch_SurgeHF\\SurgeHF_1D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9932255873066639,
+      "export_to_curl_slope": 1.0480114031010372
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan_pitch_SurgeHF\\PitchLF_1D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9937543962912054,
+      "export_to_curl_slope": 1.050652449278162
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan_pitch_SurgeHF\\PitchHF_1D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9938529210698819,
+      "export_to_curl_slope": 1.0556954721004048
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan\\Static_1.625D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9932752558309492,
+      "export_to_curl_slope": 1.0434729168796437
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan\\SurgeLF_1.625D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9943231925124512,
+      "export_to_curl_slope": 1.0367911350534438
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan_last_surge\\SurgeHF_1.625D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9901495915042846,
+      "export_to_curl_slope": 1.0367654114213507
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan_pitch_SurgeHF\\PitchLF_1.625D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9938130733030046,
+      "export_to_curl_slope": 1.0399315458091716
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan_pitch_SurgeHF\\PitchHF_1.625D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9927093023541745,
+      "export_to_curl_slope": 1.0447327675610594
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan\\Static_2.25D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9920040782026132,
+      "export_to_curl_slope": 1.0442661265298296
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan\\SurgeLF_2.25D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9917559141502177,
+      "export_to_curl_slope": 1.0471439697124187
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan_pitch_SurgeHF\\SurgeHF_2.25D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9924768677173422,
+      "export_to_curl_slope": 1.0495574382643718
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan_pitch_SurgeHF\\PitchLF_2.25D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9924376902611048,
+      "export_to_curl_slope": 1.0589425551588045
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan_pitch_SurgeHF\\PitchHF_2.25D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9934035785834744,
+      "export_to_curl_slope": 1.0440532377595635
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan\\Static_3.5D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9944692814309831,
+      "export_to_curl_slope": 1.0552475712599627
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan\\SurgeLF_3.5D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9936028723469958,
+      "export_to_curl_slope": 1.0568878217162831
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan_pitch_SurgeHF\\SurgeHF_3.5D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9904023557177899,
+      "export_to_curl_slope": 1.0596525207335132
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan_pitch_SurgeHF\\PitchLF_3.5D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9941340137677304,
+      "export_to_curl_slope": 1.056809880978099
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan_pitch_SurgeHF\\PitchHF_3.5D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.991919373712856,
+      "export_to_curl_slope": 1.055991831230333
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan\\Static_4.75D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9888905794534608,
+      "export_to_curl_slope": 1.0557468766429658
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan\\SurgeLF_4.75D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9904032696269741,
+      "export_to_curl_slope": 1.0704551132444304
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan_pitch_SurgeHF\\SurgeHF_4.75D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9907039072434807,
+      "export_to_curl_slope": 1.0602239406738683
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan_pitch_SurgeHF\\PitchLF_4.75D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9905915639622597,
+      "export_to_curl_slope": 1.06198866931634
+    },
+    {
+      "source": "E:\\binning64voxel50overlap\\allvar_invalidnan_pitch_SurgeHF\\PitchHF_4.75D.nc",
+      "frames": 4000,
+      "curl_correlation": 0.9903047342652604,
+      "export_to_curl_slope": 1.0588334089131213
+    }
+  ],
+  "component": "exported vorz",
+  "normalization": "D=1.2 m, Uinf=4 m/s",
+  "statistic": "signed temporal mean over finite exported vorz, >50% samples; source preprocessing masks zeros as NaN",
+  "radial": "upper half wake, common five-case spatial support, native 10% crop on each axis, 25 mm radial bins, equal weight per supported aligned cell",
+  "color_limits": [
+    -7.208874965036761,
+    7.208874965036761
+  ]
+}

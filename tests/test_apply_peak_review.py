@@ -27,11 +27,20 @@ def test_manual_identity_links_do_not_invent_crossings_through_gaps():
     np.testing.assert_array_equal(rows[["frame", "x", "y"]], result[["frame", "x", "y"]])
 
 
-def test_overlap_and_rotation_sign_prevent_invalid_joins():
+def test_overlap_uses_midpoint_and_preserves_contributing_ids():
     rows = gap_example()
-    link = [dict(segments=[1, 3], flag_id=1, basis="mistaken link")]
-    with pytest.raises(ValueError, match="overlapping"):
-        apply_links(rows, link, [dict(id=1)])
+    link = [dict(segments=[1, 3], flag_id=1, basis="reviewed duplicate detections")]
+    result, _, audit = apply_links(rows, link, [dict(id=1)])
+    first = result[result.frame == 0].iloc[0]
+    np.testing.assert_allclose([first.x, first.y], [.975, .55])
+    assert json.loads(first.source_track_ids) == [1, 3]
+    assert first.source_detection_count == 2
+    assert audit[0]["shared_frames"] == 10
+    assert not result.duplicated(["track", "frame"]).any()
+
+
+def test_opposite_rotation_signs_prevent_join():
+    rows = gap_example()
     rows.loc[rows.track == 2, "sign"] = 1
     with pytest.raises(ValueError, match="vorticity signs"):
         apply_links(rows, [dict(segments=[1, 2], flag_id=1, basis="mistaken link")], [dict(id=1)])
